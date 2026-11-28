@@ -466,7 +466,6 @@ function ValorPricing() {
     'Posts semanais automáticos',
     'Respostas personalizadas a avaliações',
     'Diagnóstico completo do perfil',
-    'Sugestões de fotos e serviços',
     'Monitoramento de alterações',
     'Relatório semanal por email',
     'Relatório mensal de performance',
@@ -571,22 +570,24 @@ function ManifestoGarantia() {
       <div className="absolute pointer-events-none" style={{ inset: 0, background: 'radial-gradient(ellipse 50% 40% at 90% 0%, rgba(20,184,166,0.08) 0%, transparent 70%)' }} />
 
       <div className="max-w-4xl mx-auto relative z-10">
-        <div className="grid md:grid-cols-2 gap-16 items-start">
+        <div className="grid md:grid-cols-2 gap-16 items-stretch">
 
           {/* Manifesto */}
-          <FadeIn>
-            <div>
-              <PinIcon size={40} />
-              <h2
-                id="manifesto-heading"
-                className="font-display font-bold text-white leading-[1.2] tracking-[-1px] mt-6 mb-8"
-                style={{ fontSize: 'clamp(22px, 3vw, 30px)' }}
-              >
-                Você não perde clientes por falta de qualidade. Perde porque o Google não sabe que você existe.
-              </h2>
-              <p className="text-[16px] mb-5" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
-                O Destaka traduz a qualidade do seu trabalho em linguagem que o Google entende. Para fazer o invisível aparecer.
-              </p>
+          <FadeIn className="flex">
+            <div className="flex flex-col justify-between">
+              <div>
+                <PinIcon size={40} />
+                <h2
+                  id="manifesto-heading"
+                  className="font-display font-bold text-white leading-[1.2] tracking-[-1px] mt-6 mb-8"
+                  style={{ fontSize: 'clamp(22px, 3vw, 30px)' }}
+                >
+                  Você não perde clientes por falta de qualidade. Perde porque o Google não sabe que você existe.
+                </h2>
+                <p className="text-[16px] mb-5" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
+                  O Destaka traduz a qualidade do seu trabalho em linguagem que o Google entende. Para fazer o invisível aparecer.
+                </p>
+              </div>
               <p
                 className="font-display font-bold leading-[1.3]"
                 style={{ color: 'rgba(255,255,255,0.90)', fontSize: 'clamp(17px, 2vw, 20px)' }}
@@ -598,13 +599,13 @@ function ManifestoGarantia() {
           </FadeIn>
 
           {/* Garantia */}
-          <FadeIn delay={120}>
+          <FadeIn delay={120} className="flex">
             <div
-              className="p-[2px] rounded-2xl"
+              className="p-[2px] rounded-2xl flex-1"
               style={{ background: 'rgba(20,184,166,0.12)', boxShadow: '0 0 0 1px rgba(20,184,166,0.25)' }}
             >
               <div
-                className="rounded-[14px] p-8"
+                className="rounded-[14px] p-8 h-full flex flex-col"
                 style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.12)' }}
               >
                 <IconShield size={36} />
@@ -618,7 +619,7 @@ function ManifestoGarantia() {
                   E você <span className="font-bold text-white">mantém todas as otimizações</span> que fizemos no seu perfil. Sem perguntas.
                 </p>
                 <div
-                  className="px-5 py-3 rounded-xl text-center"
+                  className="px-5 py-3 rounded-xl text-center mt-auto"
                   style={{ background: 'rgba(20,184,166,0.08)', border: '1px solid rgba(20,184,166,0.20)' }}
                 >
                   <p className="text-[13px] font-display font-bold" style={{ color: 'var(--accent)' }}>
