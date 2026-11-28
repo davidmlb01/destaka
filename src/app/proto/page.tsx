@@ -7,24 +7,16 @@ import { FadeIn } from '@/components/proto/FadeIn'
 import { CountUp } from '@/components/proto/CountUp'
 
 export const metadata: Metadata = {
-  title: 'Destaka Proto: Design Engineering',
+  title: 'Destaka Proto v2: Nova Estrutura',
   robots: { index: false, follow: false },
 }
 
-// ─── ICONS (distintos por feature, substituem PinIcon universal) ───
+// ─── ICONS ───
 
 function IconSearch({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-    </svg>
-  )
-}
-
-function IconPen({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
     </svg>
   )
 }
@@ -37,18 +29,18 @@ function IconStar({ size = 24 }: { size?: number }) {
   )
 }
 
-function IconCamera({ size = 24 }: { size?: number }) {
+function IconShield({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
     </svg>
   )
 }
 
-function IconList({ size = 24 }: { size?: number }) {
+function IconCheck({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+      <polyline points="20 6 9 17 4 12"/>
     </svg>
   )
 }
@@ -61,34 +53,11 @@ function IconTrending({ size = 24 }: { size?: number }) {
   )
 }
 
-function IconQR({ size = 24 }: { size?: number }) {
+function IconQuote({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <rect x="2" y="2" width="8" height="8" rx="1"/><rect x="14" y="2" width="8" height="8" rx="1"/><rect x="2" y="14" width="8" height="8" rx="1"/><path d="M14 14h2v2h-2z"/><path d="M20 14h2v2h-2z"/><path d="M14 20h2v2h-2z"/><path d="M20 20h2v2h-2z"/><path d="M17 17h2v2h-2z"/>
-    </svg>
-  )
-}
-
-function IconShield({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-    </svg>
-  )
-}
-
-function IconMail({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,7 12,13 2,7"/>
-    </svg>
-  )
-}
-
-function IconBarChart({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-      <line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>
+      <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V21z"/>
+      <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 .001 0 .001 0 0z"/>
     </svg>
   )
 }
@@ -104,7 +73,7 @@ function PinIcon({ size = 24, color = 'var(--accent)', bg = 'var(--bg-base)' }: 
   )
 }
 
-// ─── HERO STAGGER STYLES (CSS keyframes, zero JS) ───
+// ─── HERO STYLES ───
 
 function HeroStyles() {
   return (
@@ -117,11 +86,6 @@ function HeroStyles() {
         from { opacity: 0; }
         to { opacity: 1; }
       }
-      @keyframes scaleIn {
-        from { opacity: 0; transform: scale(0.85); }
-        to { opacity: 1; transform: scale(1); }
-      }
-
       .hero-stagger > * {
         opacity: 0;
         animation-fill-mode: forwards;
@@ -130,56 +94,65 @@ function HeroStyles() {
       .hero-stagger .hero-badge     { --hero-rise: 6px; animation: heroFadeUp 500ms 0ms forwards cubic-bezier(0.23,1,0.32,1); }
       .hero-stagger .hero-title     { --hero-rise: 14px; animation: heroFadeUp 650ms 80ms forwards cubic-bezier(0.23,1,0.32,1); }
       .hero-stagger .hero-body      { --hero-rise: 10px; animation: heroFadeUp 550ms 180ms forwards cubic-bezier(0.23,1,0.32,1); }
-      .hero-stagger .hero-sub       { --hero-rise: 6px; animation: heroFadeUp 500ms 240ms forwards cubic-bezier(0.23,1,0.32,1); }
-      .hero-stagger .hero-cta       { --hero-rise: 8px; animation: heroFadeUp 500ms 300ms forwards cubic-bezier(0.23,1,0.32,1); }
-      .hero-stagger .hero-cta-sub   { animation: heroFade 400ms 350ms forwards cubic-bezier(0.23,1,0.32,1); }
-      .hero-stagger .hero-stats     { animation: heroFade 600ms 450ms forwards cubic-bezier(0.23,1,0.32,1); }
-
-      .primeiro-num {
-        opacity: 0;
-        animation: scaleIn 700ms 200ms forwards cubic-bezier(0.23, 1, 0.32, 1);
-      }
+      .hero-stagger .hero-ctas      { --hero-rise: 8px; animation: heroFadeUp 500ms 280ms forwards cubic-bezier(0.23,1,0.32,1); }
+      .hero-stagger .hero-stats     { animation: heroFade 600ms 400ms forwards cubic-bezier(0.23,1,0.32,1); }
 
       @media (prefers-reduced-motion: reduce) {
         .hero-stagger > * { animation: none !important; opacity: 1 !important; }
-        .primeiro-num { animation: none !important; opacity: 1 !important; }
       }
     `}} />
   )
 }
 
-// ─── SCORE MOCKUP (visual do produto) ───
+// ─── SCORE MOCKUP ───
 
-function ScoreMockup() {
+function ScoreMockup({ before, after }: { before?: boolean; after?: boolean }) {
+  const score = before ? 29 : after ? 85 : 73
+  const label = before ? 'Antes do Destaka' : after ? 'Depois do Destaka' : 'Score Destaka'
+  const labelColor = before ? '#C4622D' : after ? '#14B8A6' : 'var(--accent)'
+
+  const bars = before
+    ? [
+        { label: 'Completude', value: 32, color: '#C4622D' },
+        { label: 'Reputação', value: 25, color: '#C4622D' },
+        { label: 'Visibilidade', value: 18, color: '#C4622D' },
+        { label: 'Retenção', value: 40, color: '#C8922A' },
+      ]
+    : after
+    ? [
+        { label: 'Completude', value: 95, color: '#14B8A6' },
+        { label: 'Reputação', value: 88, color: '#14B8A6' },
+        { label: 'Visibilidade', value: 76, color: '#14B8A6' },
+        { label: 'Retenção', value: 82, color: '#14B8A6' },
+      ]
+    : [
+        { label: 'Completude', value: 85, color: '#14B8A6' },
+        { label: 'Reputação', value: 72, color: '#14B8A6' },
+        { label: 'Visibilidade', value: 58, color: '#C4622D' },
+        { label: 'Retenção', value: 65, color: '#C8922A' },
+      ]
+
   return (
     <div
-      className="rounded-2xl p-6 w-full max-w-[280px] mx-auto"
+      className="rounded-2xl p-6 w-full"
       style={{ background: 'rgba(20,184,166,0.06)', border: '1px solid rgba(20,184,166,0.18)' }}
     >
-      <p className="text-[11px] font-bold tracking-[2px] uppercase mb-4" style={{ color: 'var(--accent)' }}>
-        Score Destaka
+      <p className="text-[11px] font-bold tracking-[2px] uppercase mb-4" style={{ color: labelColor }}>
+        {label}
       </p>
       <div className="flex items-end gap-3 mb-5">
-        <span className="font-display font-bold text-white tracking-[-2px]" style={{ fontSize: 48, lineHeight: 1 }}>73</span>
+        <span className="font-display font-bold text-white tracking-[-2px]" style={{ fontSize: 48, lineHeight: 1 }}>{score}</span>
         <span className="text-[14px] mb-1" style={{ color: 'var(--text-tertiary)' }}>/100</span>
       </div>
       <div className="space-y-3">
-        {[
-          { label: 'Completude', value: 85, color: '#14B8A6' },
-          { label: 'Reputação', value: 72, color: '#14B8A6' },
-          { label: 'Visibilidade', value: 58, color: '#C4622D' },
-          { label: 'Retenção', value: 65, color: '#C8922A' },
-        ].map((item) => (
+        {bars.map((item) => (
           <div key={item.label}>
             <div className="flex justify-between text-[12px] mb-1">
               <span style={{ color: 'var(--text-secondary)' }}>{item.label}</span>
               <span className="font-display font-bold" style={{ color: item.color }}>{item.value}</span>
             </div>
             <div className="h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${item.value}%`, background: item.color, transition: 'width 1s cubic-bezier(0.23,1,0.32,1)' }}
-              />
+              <div className="h-full rounded-full" style={{ width: `${item.value}%`, background: item.color }} />
             </div>
           </div>
         ))}
@@ -194,7 +167,7 @@ function Nav() {
   return (
     <div className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-5 px-6 pointer-events-none">
       <nav
-        aria-label="Navegacao principal"
+        aria-label="Navegação principal"
         className="pointer-events-auto flex items-center gap-6 rounded-full px-4 py-2.5"
         style={{
           background: 'rgba(255,255,255,0.04)',
@@ -206,7 +179,7 @@ function Nav() {
         <Logo size="md" href="/proto" />
         <div className="hidden md:flex items-center gap-6 text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
           <a href="#como-funciona" className="hover:text-white transition-colors">Como funciona</a>
-          <a href="#recursos" className="hover:text-white transition-colors">Recursos</a>
+          <a href="#planos" className="hover:text-white transition-colors">Planos</a>
         </div>
         <Button variant="primary" size="sm" href="/login">
           Entrar
@@ -216,7 +189,7 @@ function Nav() {
   )
 }
 
-// ─── HERO (com stagger CSS) ───
+// ─── 1. HERO ───
 
 function Hero() {
   return (
@@ -231,12 +204,9 @@ function Hero() {
       <div className="max-w-5xl mx-auto w-full relative z-10">
         <div className="grid md:grid-cols-2 gap-14 md:gap-16 items-center">
 
-          {/* Left: text with stagger */}
           <div className="hero-stagger">
             <div className="hero-badge">
-              <Badge className="mb-6">
-                Para quem merece ser encontrado primeiro
-              </Badge>
+              <Badge className="mb-6">Para quem merece ser encontrado primeiro</Badge>
             </div>
 
             <h1
@@ -249,33 +219,28 @@ function Hero() {
             </h1>
 
             <p
-              className="hero-body leading-relaxed mb-4"
+              className="hero-body leading-relaxed mb-10"
               style={{ color: 'var(--text-secondary)', fontSize: 'clamp(16px, 1.8vw, 18px)', lineHeight: 1.7 }}
             >
-              O Google Meu Negócio decide quem aparece primeiro quando alguém busca perto de você. Para aparecer primeiro, seu perfil precisa ser o mais completo e o mais ativo da região.
+              O Google Meu Negócio decide quem aparece primeiro. Não é quem faz melhor. É quem tem o perfil mais completo, mais ativo, com mais avaliações respondidas. O resto fica invisível.
             </p>
 
-            <p
-              className="hero-sub mb-10"
-              style={{ color: 'var(--text-tertiary)', fontSize: 'clamp(14px, 1.5vw, 16px)', lineHeight: 1.7 }}
-            >
-              Faça o diagnóstico gratuito e veja onde você está perdendo clientes.
-            </p>
-
-            <div className="hero-cta">
-              <Button variant="primary" size="lg" href="/login">
+            <div className="hero-ctas flex flex-col sm:flex-row gap-3">
+              <Button variant="primary" size="lg" href="/diagnostico">
                 <PinIcon size={16} color="#fff" bg="var(--accent)" />
                 Fazer diagnóstico gratuito
                 <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
               </Button>
+              <Button variant="ghost" size="lg" href="#planos">
+                Ver planos
+              </Button>
             </div>
 
-            <p className="hero-cta-sub mt-4 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-              Grátis. Sem cartão de crédito. Resultado em 30 segundos.
+            <p className="hero-ctas mt-4 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
+              Diagnóstico grátis. Sem cartão. Resultado em 30 segundos.
             </p>
           </div>
 
-          {/* Right: stats card with stagger */}
           <div className="hero-stagger">
             <div
               className="hero-stats p-[2px] rounded-2xl"
@@ -318,258 +283,7 @@ function Hero() {
   )
 }
 
-// ─── CUSTO DA INVISIBILIDADE ───
-
-function CustoDaInvisibilidade() {
-  const impactos = [
-    {
-      icon: <IconSearch size={28} />,
-      titulo: 'Perfil fraco, negócio invisível',
-      desc: 'Cada campo vazio e cada semana sem atividade empurram você para baixo. O Google mostra quem está otimizado.',
-    },
-    {
-      icon: <IconPen size={28} />,
-      titulo: 'Sem posts, sem relevância',
-      desc: 'O Google prioriza perfis ativos. Sem posts recentes, o algoritmo entende que o negócio parou.',
-    },
-    {
-      icon: <IconStar size={28} />,
-      titulo: 'Avaliações ignoradas afastam',
-      desc: 'Uma avaliação negativa sem resposta pesa mais do que dez positivas. O Google percebe, o cliente também.',
-    },
-  ]
-
-  return (
-    <section aria-label="O custo da invisibilidade" style={{ background: 'rgba(20,184,166,0.04)', borderTop: '1px solid rgba(20,184,166,0.15)', borderBottom: '1px solid rgba(20,184,166,0.15)' }}>
-      <div className="max-w-4xl mx-auto px-6 py-20">
-        <FadeIn className="text-center mb-16">
-          <p className="text-[11px] font-bold tracking-[2px] uppercase mb-5" style={{ color: 'var(--accent)' }}>
-            O custo da invisibilidade
-          </p>
-          <h2
-            className="font-display font-bold text-white leading-[1.15] tracking-[-1px] mb-5"
-            style={{ fontSize: 'clamp(24px, 3.5vw, 36px)' }}
-          >
-            Seu perfil está parado.<br className="hidden md:block" />
-            O concorrente do lado, não.
-          </h2>
-          <p className="text-[16px] max-w-xl mx-auto" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-            O Google Meu Negócio não é uma vitrine opcional. É onde o seu cliente decide entre você e o concorrente, antes de ligar, antes de visitar, antes de qualquer outra coisa.
-          </p>
-        </FadeIn>
-
-        <div className="grid md:grid-cols-3 gap-6 mb-14">
-          {impactos.map((item, i) => (
-            <FadeIn key={item.titulo} delay={i * 60} rise={10}>
-              <div
-                className="p-[2px] rounded-2xl h-full"
-                style={{ background: 'rgba(20,184,166,0.10)', boxShadow: '0 0 0 1px rgba(20,184,166,0.22)' }}
-              >
-                <div
-                  className="rounded-[14px] p-8 h-full flex flex-col"
-                  style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.10)' }}
-                >
-                  {item.icon}
-                  <h3 className="font-display font-bold text-[16px] text-white mb-3 mt-5">{item.titulo}</h3>
-                  <p className="text-[15px]" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>{item.desc}</p>
-                </div>
-              </div>
-            </FadeIn>
-          ))}
-        </div>
-
-        <FadeIn className="max-w-2xl mx-auto mb-14">
-          <div
-            className="p-[2px] rounded-2xl"
-            style={{ background: 'rgba(20,184,166,0.10)', boxShadow: '0 0 0 1px rgba(20,184,166,0.22)' }}
-          >
-            <div
-              className="rounded-[14px] p-8 text-center"
-              style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.10)' }}
-            >
-              <p className="text-[16px] leading-relaxed mb-2" style={{ color: 'var(--text-secondary)' }}>
-                Perfis com Destaka recebem até
-              </p>
-              <p className="font-display font-bold text-white tracking-[-1px] mb-2" style={{ fontSize: 'clamp(28px, 4vw, 40px)' }}>
-                <span style={{ color: '#14B8A6' }}>7x mais cliques</span> no Google
-              </p>
-              <p className="text-[15px]" style={{ color: 'var(--text-tertiary)' }}>
-                Mais cliques, mais ligações, mais clientes na sua porta.
-              </p>
-            </div>
-          </div>
-        </FadeIn>
-
-        <FadeIn className="max-w-2xl mx-auto mb-14">
-          <div
-            className="p-[2px] rounded-2xl"
-            style={{ background: 'rgba(255,255,255,0.06)', boxShadow: '0 0 0 1px rgba(255,255,255,0.10)' }}
-          >
-            <div
-              className="rounded-[14px] px-8 py-7 flex flex-col sm:flex-row items-center gap-5"
-              style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.08)' }}
-            >
-              <div className="flex-shrink-0">
-                <IconShield size={32} />
-              </div>
-              <p className="text-[15px] text-center sm:text-left" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                <span className="font-display font-bold text-white">Garantia Destaka:</span> seu score sobe no mínimo 15 pontos em 30 dias. Se não subir, devolvemos 100% do valor. Sem perguntas.
-              </p>
-            </div>
-          </div>
-        </FadeIn>
-
-        <FadeIn className="text-center">
-          <Button variant="primary" size="lg" href="/login">
-            <PinIcon size={16} color="#fff" bg="var(--accent)" />
-            Fazer diagnóstico gratuito
-            <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
-          </Button>
-          <p className="mt-4 text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-            Descubra quanto seu perfil pode melhorar.
-          </p>
-        </FadeIn>
-      </div>
-    </section>
-  )
-}
-
-// ─── APARECER PRIMEIRO (com scale-in do "1o") ───
-
-function AparecerPrimeiro() {
-  return (
-    <section aria-label="Aparecer primeiro" style={{ background: 'rgba(20,184,166,0.04)', borderTop: '1px solid rgba(20,184,166,0.15)', borderBottom: '1px solid rgba(20,184,166,0.15)' }}>
-      <div className="max-w-4xl mx-auto px-6 py-28">
-        <div className="grid md:grid-cols-[auto_1fr] gap-12 items-center">
-          <FadeIn rise={0}>
-            <div
-              className="primeiro-num font-display font-bold leading-none tracking-[-4px] text-center md:text-left"
-              style={{ fontSize: 'clamp(72px, 10vw, 120px)', color: '#14B8A6' }}
-            >
-              1º
-            </div>
-          </FadeIn>
-          <FadeIn delay={100}>
-            <div>
-              <h2
-                className="font-display font-bold text-white leading-[1.15] tracking-[-1px] mb-5"
-                style={{ fontSize: 'clamp(24px, 3vw, 34px)' }}
-              >
-                Você é o melhor no que faz.<br className="hidden md:block" />
-                O Google só precisa saber disso.
-              </h2>
-              <p className="text-[16px] mb-8" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                O primeiro lugar no Google vai para quem tem o perfil mais completo, mais ativo, com mais avaliações. O Destaka cuida de tudo isso no piloto automático, para que o primeiro lugar seja seu.
-              </p>
-              <Button variant="primary" size="md" href="/login">
-                Ver a nota do meu perfil →
-              </Button>
-            </div>
-          </FadeIn>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── MANIFESTO (com tipografia mais editorial) ───
-
-function Manifesto() {
-  return (
-    <section
-      aria-labelledby="manifesto-heading"
-      className="px-6 py-32 relative overflow-hidden"
-      style={{ background: 'var(--bg-gradient)' }}
-    >
-      <div className="absolute pointer-events-none" style={{ inset: 0, background: 'radial-gradient(ellipse 50% 40% at 90% 0%, rgba(20,184,166,0.08) 0%, transparent 70%)' }} />
-
-      <div className="max-w-5xl mx-auto relative z-10">
-        <div className="grid md:grid-cols-[1fr_340px] gap-16 items-start">
-
-          <div>
-            <FadeIn>
-              <div className="mb-8">
-                <PinIcon size={48} />
-              </div>
-            </FadeIn>
-
-            <FadeIn delay={60}>
-              <h2
-                id="manifesto-heading"
-                className="font-display font-bold text-white leading-[1.2] tracking-[-1px] mb-10 max-w-[520px]"
-                style={{ fontSize: 'clamp(24px, 3vw, 34px)' }}
-              >
-                Você construiu o seu negócio na raça. Cada cliente conquistado, cada ano de reputação.
-              </h2>
-            </FadeIn>
-
-            <div className="space-y-6">
-              <FadeIn delay={120}>
-                <p className="text-[16px]" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
-                  E hoje, quando alguém procura no Google, quem aparece é o concorrente do lado. O que faz menos. O que cobra mais. O que tem metade da sua experiência.
-                </p>
-              </FadeIn>
-              <FadeIn delay={160}>
-                {/* Frase-chave com destaque editorial */}
-                <p
-                  className="font-display font-bold leading-[1.3]"
-                  style={{ color: 'rgba(255,255,255,0.90)', fontSize: 'clamp(18px, 2.2vw, 22px)' }}
-                >
-                  Não é injusto. É técnico.<br />
-                  O Google Meu Negócio não conhece você. Ainda.
-                </p>
-              </FadeIn>
-              <FadeIn delay={200}>
-                <p className="text-[16px]" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
-                  O Destaka existe para isso. Para traduzir a qualidade do seu trabalho em linguagem que o Google entende. Para fazer o invisível aparecer.
-                </p>
-              </FadeIn>
-              <FadeIn delay={240}>
-                <p className="text-[16px]" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
-                  Para garantir que, quando o cliente certo estiver buscando, ele vai te encontrar primeiro.
-
-                </p>
-              </FadeIn>
-            </div>
-          </div>
-
-          <FadeIn delay={200} className="md:sticky md:top-32 flex flex-col items-start">
-            <div className="p-[2px] rounded-2xl mb-8 w-full" style={{ background: 'rgba(20,184,166,0.10)', boxShadow: '0 0 0 1px rgba(20,184,166,0.22)' }}>
-              <div
-                className="p-8 rounded-[14px]"
-                style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.10)' }}
-              >
-                <p
-                  className="font-display font-bold text-[18px] leading-[1.4]"
-                  style={{ color: 'var(--accent-bright)' }}
-                >
-                  Quem faz bem feito não deveria perder clientes por causa de algoritmo.
-                </p>
-              </div>
-            </div>
-
-            <p className="text-[14px] font-medium mb-6" style={{ color: 'var(--text-tertiary)' }}>
-              Se você sabe que merece aparecer, comece aqui.
-            </p>
-
-            <Button variant="primary" size="lg" href="/login" className="whitespace-nowrap">
-              <PinIcon size={16} color="#fff" bg="var(--accent)" />
-              Fazer diagnóstico gratuito
-              <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
-            </Button>
-
-            <p className="mt-5 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              Grátis. Sem cartão. Resultado em 30 segundos.
-            </p>
-          </FadeIn>
-
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── COMO FUNCIONA (steps limpos + score mockup ao lado) ───
+// ─── 2. COMO FUNCIONA ───
 
 function ComoFunciona() {
   const steps = [
@@ -577,7 +291,7 @@ function ComoFunciona() {
       title: 'Veja a nota do seu perfil',
       desc: 'Em 30 segundos, o Destaka analisa seu Google Meu Negócio e gera uma nota de 0 a 100. Você vê exatamente o que está te prejudicando.',
       cta: 'Fazer diagnóstico gratuito',
-      href: '/login',
+      href: '/diagnostico',
     },
     {
       title: 'Conecte seu Google',
@@ -607,7 +321,6 @@ function ComoFunciona() {
         </FadeIn>
 
         <div className="grid md:grid-cols-[1fr_auto] gap-12 items-start">
-          {/* Steps */}
           <div className="flex flex-col gap-6">
             {steps.map((step, i) => (
               <FadeIn key={step.title} delay={i * 80} rise={10}>
@@ -640,8 +353,7 @@ function ComoFunciona() {
             ))}
           </div>
 
-          {/* Score Mockup ao lado */}
-          <FadeIn delay={200} rise={12} className="hidden md:block md:sticky md:top-32">
+          <FadeIn delay={200} rise={12} className="hidden md:block md:sticky md:top-32 w-[280px]">
             <ScoreMockup />
           </FadeIn>
         </div>
@@ -650,108 +362,301 @@ function ComoFunciona() {
   )
 }
 
-// ─── RECURSOS (icones distintos por feature) ───
+// ─── 3. PROVA SOCIAL ───
 
-function Recursos() {
-  const features: {
-    title: string
-    desc: string
-    span: string
-    large?: boolean
-    wide?: boolean
-    icon: React.ReactNode
-  }[] = [
-    { icon: <IconSearch size={28} />, title: 'Descubra por que você não aparece', desc: 'Em 30 segundos, veja o que está errado no seu Google Meu Negócio. Diagnóstico claro, sem achismo.', span: 'lg:col-span-7', large: true },
-    { icon: <IconPen size={22} />, title: 'Clientes te encontram sem você fazer nada', desc: 'Toda semana, conteúdo novo no seu perfil, escrito para o seu tipo de negócio e a sua cidade.', span: 'lg:col-span-5' },
-    { icon: <IconStar size={22} />, title: 'Avaliação negativa? Já está respondida.', desc: 'Cada avaliação recebe resposta personalizada e profissional. Inclusive as de uma estrela.', span: 'lg:col-span-4' },
-    { icon: <IconCamera size={22} />, title: '42% mais clientes pedem rota até você', desc: 'Perfis com fotos atualizadas recebem 42% mais pedidos de rota no Google Meu Negócio.', span: 'lg:col-span-4' },
-    { icon: <IconList size={22} />, title: 'Seu negócio aparece para quem busca o que você faz', desc: 'Serviços cadastrados com os termos que os clientes realmente digitam no Google.', span: 'lg:col-span-4' },
-    { icon: <IconTrending size={22} />, title: 'Saiba o que seus clientes digitam para te encontrar', desc: 'As buscas reais que trazem gente ao seu perfil, com sugestões para atrair mais clientes da sua região.', span: 'sm:col-span-2 lg:col-span-12', wide: true },
-    { icon: <IconQR size={22} />, title: 'Mais avaliações 5 estrelas, no automático', desc: 'Um código QR no balcão. O cliente escaneia e avalia na hora. Mais avaliações, mais confiança, mais movimento.', span: 'lg:col-span-5' },
-    { icon: <IconShield size={22} />, title: 'Ninguém mexe no seu perfil sem você saber', desc: 'Alerta imediato se alguém alterar informações do seu Google Meu Negócio sem autorização.', span: 'lg:col-span-7' },
-    { icon: <IconMail size={22} />, title: 'Toda segunda você sabe o que foi feito', desc: 'Resumo no email com tudo que o Destaka fez na semana. Sem precisar abrir painel.', span: 'lg:col-span-6' },
-    { icon: <IconBarChart size={22} />, title: 'Veja o impacto real no seu negócio', desc: 'Relatório mensal com o que melhorou, quantas pessoas te encontraram e o que mudou nas buscas.', span: 'lg:col-span-6' },
-  ]
-
+function ProvaSocial() {
   return (
-    <section id="recursos" aria-labelledby="recursos-heading" className="px-6 py-24" style={{ background: 'var(--bg-gradient)' }}>
-      <div className="max-w-5xl mx-auto">
+    <section aria-label="Resultados reais" style={{ background: 'rgba(20,184,166,0.04)', borderTop: '1px solid rgba(20,184,166,0.15)', borderBottom: '1px solid rgba(20,184,166,0.15)' }}>
+      <div className="max-w-5xl mx-auto px-6 py-24">
         <FadeIn className="text-center mb-16">
-          <h2
-            id="recursos-heading"
-            className="font-display font-bold leading-[1.1] tracking-[-1px] mb-5"
-            style={{ fontSize: 'clamp(28px, 3.5vw, 40px)', color: '#fff' }}
-          >
-            Tudo no piloto automático.<br />
-            <span style={{ color: 'var(--text-secondary)' }}>Sem depender de você.</span>
-          </h2>
-          <p className="text-[16px] max-w-xl mx-auto" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-            O Destaka cuida da sua visibilidade no Google enquanto você cuida do seu negócio.
+          <p className="text-[11px] font-bold tracking-[2px] uppercase mb-5" style={{ color: 'var(--accent)' }}>
+            Resultados reais
           </p>
+          <h2
+            className="font-display font-bold text-white leading-[1.15] tracking-[-1px]"
+            style={{ fontSize: 'clamp(24px, 3.5vw, 36px)' }}
+          >
+            De invisível a primeiro resultado.<br className="hidden md:block" />
+            Em 30 dias.
+          </h2>
         </FadeIn>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5">
-          {features.map((f, i) => (
-            <FadeIn
-              key={f.title}
-              delay={Math.min(i * 50, 250)}
-              rise={10}
-              className={f.span}
-            >
-              <div
-                className="p-[2px] rounded-2xl h-full transition-transform duration-200 hover:-translate-y-1"
-                style={{
-                  background: 'rgba(20,184,166,0.10)',
-                  boxShadow: '0 0 0 1px rgba(20,184,166,0.22)',
-                  transitionTimingFunction: 'cubic-bezier(0.23,1,0.32,1)',
-                }}
-              >
-                <div
-                  className={`rounded-[14px] h-full ${f.wide ? 'flex flex-col sm:flex-row gap-6 p-7' : f.large ? 'flex gap-5 p-8' : 'flex gap-4 p-7'}`}
-                  style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.10)' }}
-                >
-                  {f.icon}
-                  <div>
-                    <h3 className={`font-display font-bold mb-2 text-white ${f.large ? 'text-[17px]' : 'text-[15px]'}`}>
-                      {f.title}
-                    </h3>
-                    <p className="text-[14px]" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>{f.desc}</p>
-                  </div>
-                </div>
-              </div>
-            </FadeIn>
-          ))}
+        {/* Before / After */}
+        <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto mb-16">
+          <FadeIn delay={0} rise={10}>
+            <ScoreMockup before />
+          </FadeIn>
+          <FadeIn delay={120} rise={10}>
+            <ScoreMockup after />
+          </FadeIn>
         </div>
 
-        <FadeIn className="text-center mt-16">
-          <Button variant="primary" size="lg" href="/login">
-            <PinIcon size={16} color="#fff" bg="var(--accent)" />
-            Fazer diagnóstico gratuito
-            <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
-          </Button>
-          <p className="mt-4 text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-            Descubra quanto seu perfil pode melhorar.
-          </p>
+        {/* Arrow between */}
+        <FadeIn className="text-center mb-16">
+          <div className="inline-flex items-center gap-4 px-6 py-3 rounded-full" style={{ background: 'rgba(20,184,166,0.08)', border: '1px solid rgba(20,184,166,0.20)' }}>
+            <span className="font-display font-bold text-[15px]" style={{ color: '#C4622D' }}>Score 29</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+            <span className="font-display font-bold text-[15px]" style={{ color: '#14B8A6' }}>Score 85</span>
+            <span className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>em 30 dias</span>
+          </div>
+        </FadeIn>
+
+        {/* Depoimento */}
+        <FadeIn>
+          <div
+            className="p-[2px] rounded-2xl max-w-2xl mx-auto"
+            style={{ background: 'rgba(20,184,166,0.10)', boxShadow: '0 0 0 1px rgba(20,184,166,0.22)' }}
+          >
+            <div
+              className="rounded-[14px] p-8"
+              style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.10)' }}
+            >
+              <IconQuote size={28} />
+              <p className="text-[16px] mt-5 mb-6 italic" style={{ color: 'rgba(255,255,255,0.75)', lineHeight: 1.7 }}>
+                {/* [DEPOIMENTO PENDENTE] — Substituir pelo depoimento real da Paula quando disponível */}
+                &ldquo;Depoimento da primeira cliente do Destaka. Texto será adicionado quando disponível.&rdquo;
+              </p>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-[14px]"
+                  style={{ background: 'rgba(20,184,166,0.15)', color: '#14B8A6' }}
+                >
+                  PB
+                </div>
+                <div>
+                  <p className="font-display font-bold text-[14px] text-white">Paula Bacellar</p>
+                  <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Quiropraxia · 169 avaliações no Google</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </FadeIn>
       </div>
     </section>
   )
 }
 
-// ─── FAQ ───
+// ─── 4. VALOR + PRICING ───
+
+function ValorPricing() {
+  const valueStack = [
+    { item: 'Conteúdo semanal para o perfil', market: 'R$ 1.500' },
+    { item: 'Gestão de avaliações e reputação', market: 'R$ 800' },
+    { item: 'Consultoria de fotos e imagem', market: 'R$ 500' },
+    { item: 'Relatórios e análise de performance', market: 'R$ 2.000' },
+  ]
+
+  const included = [
+    'Posts semanais automáticos',
+    'Respostas personalizadas a avaliações',
+    'Diagnóstico completo do perfil',
+    'Sugestões de fotos e serviços',
+    'Monitoramento de alterações',
+    'Relatório semanal por email',
+    'Relatório mensal de performance',
+    'QR Code para coleta de avaliações',
+    'Garantia de 15 pontos em 30 dias',
+  ]
+
+  return (
+    <section id="planos" aria-labelledby="pricing-heading" className="px-6 py-28" style={{ background: 'var(--bg-gradient)' }}>
+      <div className="max-w-4xl mx-auto">
+        <FadeIn className="text-center mb-16">
+          <p className="text-[11px] font-bold tracking-[2px] uppercase mb-5" style={{ color: 'var(--accent)' }}>
+            Investimento
+          </p>
+          <h2
+            id="pricing-heading"
+            className="font-display font-bold text-white leading-[1.15] tracking-[-1px] mb-5"
+            style={{ fontSize: 'clamp(24px, 3.5vw, 36px)' }}
+          >
+            Quanto custa contratar tudo isso<br className="hidden md:block" />
+            separadamente?
+          </h2>
+        </FadeIn>
+
+        {/* Value Stack */}
+        <FadeIn className="max-w-xl mx-auto mb-10">
+          <div className="space-y-0 divide-y" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+            {valueStack.map((row) => (
+              <div key={row.item} className="flex justify-between items-center py-4" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                <span className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>{row.item}</span>
+                <span className="text-[15px] font-display font-bold line-through" style={{ color: 'rgba(255,255,255,0.35)' }}>{row.market}</span>
+              </div>
+            ))}
+            <div className="flex justify-between items-center py-4" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+              <span className="text-[15px] font-display font-bold text-white">Total no mercado</span>
+              <span className="text-[17px] font-display font-bold line-through" style={{ color: 'rgba(255,255,255,0.40)' }}>R$ 4.800/mês</span>
+            </div>
+          </div>
+        </FadeIn>
+
+        {/* Pricing Card */}
+        <FadeIn delay={100}>
+          <div
+            className="p-[2px] rounded-2xl max-w-xl mx-auto"
+            style={{ background: 'rgba(20,184,166,0.15)', boxShadow: '0 0 0 1px rgba(20,184,166,0.30)' }}
+          >
+            <div
+              className="rounded-[14px] p-10 text-center"
+              style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.15)' }}
+            >
+              <p className="text-[11px] font-bold tracking-[2px] uppercase mb-2" style={{ color: 'var(--accent)' }}>
+                Plano Visibilidade
+              </p>
+              <div className="flex items-baseline justify-center gap-2 mb-2">
+                <span className="font-display font-bold text-white tracking-[-2px]" style={{ fontSize: 56 }}>R$ 197</span>
+                <span className="text-[16px]" style={{ color: 'var(--text-tertiary)' }}>/mês</span>
+              </div>
+              <p className="text-[14px] mb-8" style={{ color: 'var(--text-tertiary)' }}>
+                Cancele quando quiser. Sem fidelidade.
+              </p>
+
+              {/* Included list */}
+              <div className="text-left space-y-3 mb-10">
+                {included.map((item) => (
+                  <div key={item} className="flex items-start gap-3">
+                    <IconCheck size={18} />
+                    <span className="text-[14px]" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>{item}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <Button variant="primary" size="lg" href="/login?plan=visibilidade" fullWidth>
+                  Assinar agora
+                  <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
+                </Button>
+                <Button variant="ghost" size="md" href="/diagnostico" fullWidth>
+                  Ou faça o diagnóstico gratuito antes
+                </Button>
+              </div>
+            </div>
+          </div>
+        </FadeIn>
+      </div>
+    </section>
+  )
+}
+
+// ─── 5. MANIFESTO + GARANTIA ───
+
+function ManifestoGarantia() {
+  return (
+    <section
+      aria-labelledby="manifesto-heading"
+      className="px-6 py-28 relative overflow-hidden"
+      style={{ background: 'rgba(20,184,166,0.04)', borderTop: '1px solid rgba(20,184,166,0.15)', borderBottom: '1px solid rgba(20,184,166,0.15)' }}
+    >
+      <div className="absolute pointer-events-none" style={{ inset: 0, background: 'radial-gradient(ellipse 50% 40% at 90% 0%, rgba(20,184,166,0.08) 0%, transparent 70%)' }} />
+
+      <div className="max-w-4xl mx-auto relative z-10">
+        <div className="grid md:grid-cols-2 gap-16 items-start">
+
+          {/* Manifesto */}
+          <FadeIn>
+            <div>
+              <PinIcon size={40} />
+              <h2
+                id="manifesto-heading"
+                className="font-display font-bold text-white leading-[1.2] tracking-[-1px] mt-6 mb-8"
+                style={{ fontSize: 'clamp(22px, 3vw, 30px)' }}
+              >
+                Você não perde clientes por falta de qualidade. Perde porque o Google não sabe que você existe.
+              </h2>
+              <p className="text-[16px] mb-5" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
+                O Destaka traduz a qualidade do seu trabalho em linguagem que o Google entende. Para fazer o invisível aparecer.
+              </p>
+              <p
+                className="font-display font-bold leading-[1.3]"
+                style={{ color: 'rgba(255,255,255,0.90)', fontSize: 'clamp(17px, 2vw, 20px)' }}
+              >
+                Não é injusto. É técnico.<br />
+                E técnico a gente resolve.
+              </p>
+            </div>
+          </FadeIn>
+
+          {/* Garantia */}
+          <FadeIn delay={120}>
+            <div
+              className="p-[2px] rounded-2xl"
+              style={{ background: 'rgba(20,184,166,0.12)', boxShadow: '0 0 0 1px rgba(20,184,166,0.25)' }}
+            >
+              <div
+                className="rounded-[14px] p-8"
+                style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.12)' }}
+              >
+                <IconShield size={36} />
+                <h3 className="font-display font-bold text-[20px] text-white mt-5 mb-4">
+                  Garantia de resultado
+                </h3>
+                <p className="text-[15px] mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                  Seu score sobe no mínimo <span className="font-bold text-white">15 pontos em 30 dias</span>. Se não subir, devolvemos 100% do valor.
+                </p>
+                <p className="text-[15px] mb-6" style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                  E você <span className="font-bold text-white">mantém todas as otimizações</span> que fizemos no seu perfil. Sem perguntas.
+                </p>
+                <div
+                  className="px-5 py-3 rounded-xl text-center"
+                  style={{ background: 'rgba(20,184,166,0.08)', border: '1px solid rgba(20,184,166,0.20)' }}
+                >
+                  <p className="text-[13px] font-display font-bold" style={{ color: 'var(--accent)' }}>
+                    Risco zero. Mesmo no pior cenário, você sai no lucro.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </FadeIn>
+
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─── 6. FAQ ───
 
 const FAQ_ITEMS = [
-  { q: 'Preciso dar acesso ao meu Google?', a: 'Sim, conexão segura via OAuth oficial do Google. Não armazenamos sua senha.' },
-  { q: 'Tem contrato ou fidelidade?', a: 'Não. Cancele quando quiser, sem multa. E se seu score não subir pelo menos 15 pontos em 30 dias, devolvemos 100% do valor.' },
-  { q: 'Funciona na minha cidade?', a: 'Sim, funciona em qualquer cidade do Brasil.' },
-  { q: 'Quanto tempo para ver resultado?', a: 'Seu perfil começa a ser otimizado em minutos. Resultados visíveis nas buscas em 2 a 4 semanas.' },
-  { q: 'Já uso outras plataformas. Preciso do Destaka?', a: 'São complementares. Plataformas são marketplaces. O Google Meu Negócio é onde 46% das buscas locais acontecem. O Destaka otimiza seu perfil lá.' },
-  { q: 'É seguro?', a: '100%. Conexão via API oficial do Google. Dados protegidos. Conformidade LGPD.' },
+  {
+    q: 'Quanto custa?',
+    a: 'R$ 197 por mês. Menos que um post patrocinado no Instagram que ninguém vê. E inclui tudo: posts, avaliações, fotos, relatórios, otimização contínua.',
+  },
+  {
+    q: 'Funciona para a minha especialidade?',
+    a: 'Funciona para qualquer profissional com Google Meu Negócio. Dentistas, médicos, fisioterapeutas, psicólogos, nutricionistas, veterinários, advogados, e mais.',
+  },
+  {
+    q: 'Já tentei gerenciar meu Google sozinho e desisti.',
+    a: 'É exatamente para isso que o Destaka existe. Você não precisa aprender SEO local, criar posts, nem responder avaliações. O Destaka faz tudo no piloto automático.',
+  },
+  {
+    q: 'Como sei que está funcionando?',
+    a: 'Toda segunda você recebe um resumo no email com tudo que foi feito. Todo mês, um relatório completo mostra quantas pessoas te encontraram e o que mudou nas buscas.',
+  },
+  {
+    q: 'E se eu cancelar?',
+    a: 'Sem multa, sem fidelidade. Cancele quando quiser. Seu perfil fica com todas as otimizações que fizemos.',
+  },
+  {
+    q: 'Preciso dar acesso ao meu Google?',
+    a: 'Sim, conexão segura via OAuth oficial do Google. Não armazenamos sua senha. É o mesmo processo que apps como iFood e Uber usam.',
+  },
+  {
+    q: 'Tem contrato ou fidelidade?',
+    a: 'Não. E se seu score não subir pelo menos 15 pontos em 30 dias, devolvemos 100% do valor. Sem perguntas.',
+  },
+  {
+    q: 'É seguro?',
+    a: 'Conexão via API oficial do Google. Dados protegidos. Conformidade LGPD. Nenhuma informação pessoal é compartilhada com terceiros.',
+  },
 ]
 
 function FAQ() {
   return (
-    <section aria-labelledby="faq-heading" className="px-6 py-20" style={{ background: '#071a19', borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+    <section aria-labelledby="faq-heading" className="px-6 py-20" style={{ background: 'var(--bg-gradient)' }}>
       <div className="max-w-2xl mx-auto">
         <FadeIn className="text-center mb-12">
           <h2
@@ -763,7 +668,7 @@ function FAQ() {
           </h2>
         </FadeIn>
 
-        <div className="space-y-0 divide-y" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+        <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
           {FAQ_ITEMS.map((item, i) => (
             <FadeIn key={item.q} delay={i * 40} rise={6}>
               <div className="py-6" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
@@ -773,12 +678,23 @@ function FAQ() {
             </FadeIn>
           ))}
         </div>
+
+        <FadeIn className="text-center mt-12">
+          <Button variant="primary" size="lg" href="/diagnostico">
+            <PinIcon size={16} color="#fff" bg="var(--accent)" />
+            Fazer diagnóstico gratuito
+            <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
+          </Button>
+          <p className="mt-3 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
+            Grátis. Sem cartão. Resultado em 30 segundos.
+          </p>
+        </FadeIn>
       </div>
     </section>
   )
 }
 
-// ─── FOOTER ───
+// ─── 7. FOOTER ───
 
 function Footer() {
   return (
@@ -786,25 +702,17 @@ function Footer() {
       <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5">
         <Logo size="sm" />
         <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-          Google Meu Negócio no piloto automático. Para quem merece ser encontrado primeiro.
+          Google Meu Negócio no piloto automático.
         </p>
-        <div className="flex flex-col items-center md:items-end gap-3">
-          <div className="flex items-center gap-5">
-            <Link href="/privacy" className="text-[12px] hover:text-white transition-colors" style={{ color: 'var(--text-tertiary)' }}>
-              Privacidade
-            </Link>
-            <Link href="/termos" className="text-[12px] hover:text-white transition-colors" style={{ color: 'var(--text-tertiary)' }}>
-              Termos
-            </Link>
-            <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-              © 2026 Destaka
-            </p>
-          </div>
-          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Destaka é uma plataforma desenvolvida e operada por{' '}
-            <a href="https://unlmtd.etc.br" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors" style={{ color: 'var(--text-muted)' }}>
-              UNLMTD
-            </a>
+        <div className="flex items-center gap-5">
+          <Link href="/privacy" className="text-[12px] hover:text-white transition-colors" style={{ color: 'var(--text-tertiary)' }}>
+            Privacidade
+          </Link>
+          <Link href="/termos" className="text-[12px] hover:text-white transition-colors" style={{ color: 'var(--text-tertiary)' }}>
+            Termos
+          </Link>
+          <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+            © 2026 Destaka
           </p>
         </div>
       </div>
@@ -812,20 +720,53 @@ function Footer() {
   )
 }
 
+// ─── SCHEMA ───
+
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://destaka.com.br'
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ_ITEMS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+}
+
+const softwareAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Destaka',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  description: 'Google Meu Negócio no piloto automático para negócios locais.',
+  url: SITE_URL,
+  offers: {
+    '@type': 'Offer',
+    price: '197',
+    priceCurrency: 'BRL',
+    priceValidUntil: '2027-12-31',
+    availability: 'https://schema.org/InStock',
+  },
+  publisher: { '@type': 'Organization', name: 'Destaka', url: SITE_URL },
+}
+
 // ─── PAGE ───
 
 export default function ProtoPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareAppSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <HeroStyles />
       <Nav />
       <main>
         <Hero />
-        <CustoDaInvisibilidade />
-        <AparecerPrimeiro />
-        <Manifesto />
         <ComoFunciona />
-        <Recursos />
+        <ProvaSocial />
+        <ValorPricing />
+        <ManifestoGarantia />
         <FAQ />
       </main>
       <Footer />
