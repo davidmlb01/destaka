@@ -97,8 +97,22 @@ function HeroStyles() {
       .hero-stagger .hero-ctas      { --hero-rise: 8px; animation: heroFadeUp 500ms 280ms forwards cubic-bezier(0.23,1,0.32,1); }
       .hero-stagger .hero-stats     { animation: heroFade 600ms 400ms forwards cubic-bezier(0.23,1,0.32,1); }
 
+      /* Smooth scroll for anchor links */
+      html { scroll-behavior: smooth; }
+
+      /* Score bars animate width when parent is visible */
+      .score-bar-animated {
+        width: 0 !important;
+        transition: width 800ms cubic-bezier(0.23,1,0.32,1) 200ms;
+      }
+      .score-bar-animated.visible {
+        width: var(--bar-width) !important;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .hero-stagger > * { animation: none !important; opacity: 1 !important; }
+        html { scroll-behavior: auto; }
+        .score-bar-animated { transition: none !important; width: var(--bar-width) !important; }
       }
     `}} />
   )
@@ -179,7 +193,7 @@ function Nav() {
         <Logo size="md" href="/proto" />
         <div className="hidden md:flex items-center gap-6 text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
           <a href="#como-funciona" className="hover:text-white transition-colors">Como funciona</a>
-          <a href="#planos" className="hover:text-white transition-colors">Planos</a>
+          <a href="#planos" className="hover:text-white transition-colors">Quanto custa</a>
         </div>
         <Button variant="primary" size="sm" href="/login">
           Entrar
@@ -232,7 +246,7 @@ function Hero() {
                 <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
               </Button>
               <Button variant="ghost" size="lg" href="#planos">
-                Ver planos
+                Quanto custa
               </Button>
             </div>
 
@@ -391,8 +405,8 @@ function ProvaSocial() {
           </FadeIn>
         </div>
 
-        {/* Arrow between */}
-        <FadeIn className="text-center mb-16">
+        {/* Arrow between — scale entrance */}
+        <FadeIn className="text-center mb-16" delay={250}>
           <div className="inline-flex items-center gap-4 px-6 py-3 rounded-full" style={{ background: 'rgba(20,184,166,0.08)', border: '1px solid rgba(20,184,166,0.20)' }}>
             <span className="font-display font-bold text-[15px]" style={{ color: '#C4622D' }}>Score 29</span>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -477,21 +491,23 @@ function ValorPricing() {
           </h2>
         </FadeIn>
 
-        {/* Value Stack */}
-        <FadeIn className="max-w-xl mx-auto mb-10">
-          <div className="space-y-0 divide-y" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-            {valueStack.map((row) => (
-              <div key={row.item} className="flex justify-between items-center py-4" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+        {/* Value Stack com stagger */}
+        <div className="max-w-xl mx-auto mb-10 space-y-0 divide-y" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+          {valueStack.map((row, i) => (
+            <FadeIn key={row.item} delay={i * 60} rise={6}>
+              <div className="flex justify-between items-center py-4" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
                 <span className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>{row.item}</span>
                 <span className="text-[15px] font-display font-bold line-through" style={{ color: 'rgba(255,255,255,0.35)' }}>{row.market}</span>
               </div>
-            ))}
+            </FadeIn>
+          ))}
+          <FadeIn delay={300} rise={6}>
             <div className="flex justify-between items-center py-4" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
               <span className="text-[15px] font-display font-bold text-white">Total no mercado</span>
               <span className="text-[17px] font-display font-bold line-through" style={{ color: 'rgba(255,255,255,0.40)' }}>R$ 4.800/mês</span>
             </div>
-          </div>
-        </FadeIn>
+          </FadeIn>
+        </div>
 
         {/* Pricing Card */}
         <FadeIn delay={100}>
@@ -507,7 +523,9 @@ function ValorPricing() {
                 Plano Visibilidade
               </p>
               <div className="flex items-baseline justify-center gap-2 mb-2">
-                <span className="font-display font-bold text-white tracking-[-2px]" style={{ fontSize: 56 }}>R$ 197</span>
+                <span className="font-display font-bold text-white tracking-[-2px]" style={{ fontSize: 56 }}>
+                  R$ <CountUp end={197} duration={1000} />
+                </span>
                 <span className="text-[16px]" style={{ color: 'var(--text-tertiary)' }}>/mês</span>
               </div>
               <p className="text-[14px] mb-8" style={{ color: 'var(--text-tertiary)' }}>
