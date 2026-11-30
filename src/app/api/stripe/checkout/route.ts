@@ -121,6 +121,7 @@ export async function POST(request: NextRequest) {
     subscription_data: {
       metadata: subscriptionMetadata,
     },
+    tax_id_collection: { enabled: true },
   }
 
   if (referralCouponId) {
