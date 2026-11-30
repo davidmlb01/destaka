@@ -193,7 +193,7 @@ function Nav() {
         <Logo size="md" href="/proto" />
         <div className="hidden md:flex items-center gap-6 text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
           <a href="#como-funciona" className="hover:text-white transition-colors">Como funciona</a>
-          <a href="#planos" className="hover:text-white transition-colors">Quanto custa</a>
+          <a href="#planos" className="hover:text-white transition-colors">Preços</a>
         </div>
         <Button variant="primary" size="sm" href="/login">
           Entrar
@@ -220,7 +220,7 @@ function Hero() {
 
           <div className="hero-stagger">
             <div className="hero-badge">
-              <Badge className="mb-6">Para quem merece ser encontrado primeiro</Badge>
+              <Badge className="mb-6">Sem anúncio. Sem agência. Sem complicação.</Badge>
             </div>
 
             <h1
@@ -228,30 +228,30 @@ function Hero() {
               className="hero-title font-display font-bold text-white leading-[1.08] tracking-[-1.5px] mb-6"
               style={{ fontSize: 'clamp(34px, 4.5vw, 56px)' }}
             >
-              Seu cliente está no Google agora, procurando o que você faz.<br />
-              <em className="not-italic" style={{ color: 'var(--accent)' }}>Ele vai te encontrar?</em>
+              Mais clientes toda semana,<br />
+              <em className="not-italic" style={{ color: 'var(--accent)' }}>no piloto automático.</em>
             </h1>
 
             <p
               className="hero-body leading-relaxed mb-10"
               style={{ color: 'var(--text-secondary)', fontSize: 'clamp(16px, 1.8vw, 18px)', lineHeight: 1.7 }}
             >
-              O Google Meu Negócio decide quem aparece primeiro. Não é quem faz melhor. É quem tem o perfil mais completo, mais ativo, com mais avaliações respondidas. O resto fica invisível.
+              Enquanto você trabalha, o Destaka coloca seu negócio na frente de quem está procurando o que você faz no Google. Sem tráfego pago, sem depender de indicação.
             </p>
 
             <div className="hero-ctas flex flex-col sm:flex-row gap-3">
               <Button variant="primary" size="lg" href="/diagnostico">
                 <PinIcon size={16} color="#fff" bg="var(--accent)" />
-                Fazer diagnóstico gratuito
+                Descobrir por que estou perdendo clientes
                 <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
               </Button>
               <Button variant="ghost" size="lg" href="#planos">
-                Quanto custa
+                Preços
               </Button>
             </div>
 
             <p className="hero-ctas mt-4 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-              Diagnóstico grátis. Sem cartão. Resultado em 30 segundos.
+              Grátis. Sem cartão. Resultado em 30 segundos.
             </p>
           </div>
 
@@ -265,9 +265,9 @@ function Hero() {
                 style={{ background: '#071a19', boxShadow: 'inset 0 1px 1px rgba(20,184,166,0.08)' }}
               >
                 {[
-                  { end: 46, suffix: '%', label: 'das buscas no Google são locais', desc: 'Se você não aparece, o concorrente do lado aparece.' },
-                  { end: 76, suffix: '%', label: 'visitam o negócio no mesmo dia', desc: 'Quem busca um serviço perto tem urgência. Visibilidade é conversão.' },
-                  { end: 88, suffix: '%', label: 'confiam em avaliações online', desc: 'Perfis sem resposta perdem credibilidade imediatamente.' },
+                  { end: 46, suffix: '%', label: 'das buscas no Google são por serviços na região', desc: 'Se você não aparece, o concorrente do lado aparece.' },
+                  { end: 76, suffix: '%', label: 'ligam ou visitam no mesmo dia', desc: 'Quem busca um serviço perto tem urgência. Visibilidade vira cliente.' },
+                  { end: 88, suffix: '%', label: 'escolhem o profissional pelas avaliações', desc: 'Perfis sem resposta perdem credibilidade imediatamente.' },
                 ].map((stat, i) => (
                   <div
                     key={stat.end}
@@ -302,20 +302,20 @@ function Hero() {
 function ComoFunciona() {
   const steps = [
     {
-      title: 'Veja a nota do seu perfil',
-      desc: 'Em 30 segundos, o Destaka analisa seu Google Meu Negócio e gera uma nota de 0 a 100. Você vê exatamente o que está te prejudicando.',
+      title: 'Descubra por que você está perdendo clientes',
+      desc: 'Em 30 segundos, o Destaka analisa seu perfil no Google e mostra exatamente o que está afastando clientes de você.',
       cta: 'Fazer diagnóstico gratuito',
       href: '/diagnostico',
     },
     {
-      title: 'Conecte seu Google',
-      desc: 'Um clique para autorizar. O Destaka acessa seu perfil e começa a trabalhar. Sem formulários, sem configuração técnica.',
+      title: 'Conecte em um clique',
+      desc: 'Autorize o acesso ao seu Google Meu Negócio e o Destaka começa a trabalhar. Sem formulários, sem configuração técnica.',
       cta: null,
       href: null,
     },
     {
-      title: 'O Destaka cuida de tudo',
-      desc: 'Posts semanais, respostas para avaliações, sugestões de fotos, serviços otimizados. Você cuida do seu negócio. O Destaka cuida do seu Google.',
+      title: 'Clientes novos começam a chegar',
+      desc: 'Posts semanais, respostas a avaliações, serviços otimizados. Tudo no automático. Você cuida do seu negócio, o Destaka traz os clientes.',
       cta: null,
       href: null,
     },
@@ -485,7 +485,7 @@ function ValorPricing() {
             className="font-display font-bold text-white leading-[1.15] tracking-[-1px] mb-5"
             style={{ fontSize: 'clamp(24px, 3.5vw, 36px)' }}
           >
-            Quanto custa contratar tudo isso<br className="hidden md:block" />
+            Preços contratar tudo isso<br className="hidden md:block" />
             separadamente?
           </h2>
         </FadeIn>
@@ -527,8 +527,11 @@ function ValorPricing() {
                 </span>
                 <span className="text-[16px]" style={{ color: 'var(--text-tertiary)' }}>/mês</span>
               </div>
-              <p className="text-[14px] mb-8" style={{ color: 'var(--text-tertiary)' }}>
+              <p className="text-[14px] mb-2" style={{ color: 'var(--text-tertiary)' }}>
                 Cancele quando quiser. Sem fidelidade.
+              </p>
+              <p className="text-[13px] mb-8" style={{ color: 'var(--accent)', lineHeight: 1.5 }}>
+                Um cliente novo já paga o mês inteiro do Destaka.
               </p>
 
               {/* Included list */}
@@ -585,7 +588,7 @@ function ManifestoGarantia() {
                   Você não perde clientes por falta de qualidade. Perde porque o Google não sabe que você existe.
                 </h2>
                 <p className="text-[16px] mb-5" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
-                  O Destaka traduz a qualidade do seu trabalho em linguagem que o Google entende. Para fazer o invisível aparecer.
+                  O Destaka transforma seu Google num vendedor que trabalha 24h por dia, 7 dias por semana. Enquanto você atende um cliente, ele já está trazendo o próximo.
                 </p>
               </div>
               <p
@@ -640,7 +643,7 @@ function ManifestoGarantia() {
 
 const FAQ_ITEMS = [
   {
-    q: 'Quanto custa?',
+    q: 'Preços?',
     a: 'R$ 197 por mês. Menos que um post patrocinado no Instagram que ninguém vê. E inclui tudo: posts, avaliações, fotos, relatórios, otimização contínua.',
   },
   {
@@ -701,7 +704,7 @@ function FAQ() {
         <FadeIn className="text-center mt-12">
           <Button variant="primary" size="lg" href="/diagnostico">
             <PinIcon size={16} color="#fff" bg="var(--accent)" />
-            Fazer diagnóstico gratuito
+            Descobrir por que estou perdendo clientes
             <span className="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0 text-[13px]">→</span>
           </Button>
           <p className="mt-3 text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
