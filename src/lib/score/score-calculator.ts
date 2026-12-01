@@ -93,7 +93,7 @@ function calcGmbCompletude(input: ScoreInput): { score: number; details: Record<
   return { score: Math.min(40, score), details: d }
 }
 
-// ─── Reputacao (max 20 pts) ───────────────────────────────────────────────────
+// ─── Reputacao (max 25 pts) ───────────────────────────────────────────────────
 
 function calcReputacao(input: ScoreInput): { score: number; details: Record<string, number> } {
   const d: Record<string, number> = {}
@@ -105,12 +105,12 @@ function calcReputacao(input: ScoreInput): { score: number; details: Record<stri
   else if (input.avgRating >= 3.0) d.avg_rating = 2
   else d.avg_rating = 0
 
-  // Volume de reviews (6 pts) : 50+ reviews = max
-  d.volume_reviews = Math.min(6, Math.round((input.reviewCount / 50) * 6))
+  // Volume de reviews (10 pts) : 50+ reviews = max
+  d.volume_reviews = Math.min(10, Math.round((input.reviewCount / 50) * 10))
 
-  // Taxa de resposta (4 pts) : 80%+ = max
-  d.taxa_resposta = input.reviewResponseRate >= 0.8 ? 4
-    : input.reviewResponseRate >= 0.5 ? 2
+  // Taxa de resposta (5 pts) : 80%+ = max
+  d.taxa_resposta = input.reviewResponseRate >= 0.8 ? 5
+    : input.reviewResponseRate >= 0.5 ? 3
     : input.reviewResponseRate >= 0.2 ? 1
     : 0
 
@@ -118,7 +118,7 @@ function calcReputacao(input: ScoreInput): { score: number; details: Record<stri
   d.velocidade = input.reviewsLast30Days >= 2 ? 2 : input.reviewsLast30Days >= 1 ? 1 : 0
 
   const score = Object.values(d).reduce((a, b) => a + b, 0)
-  return { score: Math.min(20, score), details: d }
+  return { score: Math.min(25, score), details: d }
 }
 
 // ─── Alcance Geografico (max 15 pts) ──────────────────────────────────────────

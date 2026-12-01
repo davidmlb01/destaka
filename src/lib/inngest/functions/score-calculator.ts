@@ -149,8 +149,8 @@ export const scoreCalculator = inngest.createFunction(
         const catInfoBasica = Math.min(breakdown.gmb_completude, 25)
         // catFotos: photo_count * 2 capeado em 20
         const catFotos = Math.min((profile.photo_count ?? 0) * 2, 20)
-        // catAvaliacoes: reputacao sem capeamento adicional (max 20 pelo calculator)
-        const catAvaliacoes = breakdown.reputacao
+        // catAvaliacoes: reputacao (max 25 pelo calculator)
+        const catAvaliacoes = Math.min(breakdown.reputacao, 25)
         // catPosts: 0/2/5/10 baseado em posts dos ultimos 30 dias, capeado em 15
         let scorePostsRaw = 0
         if (recentPostCount >= 4) scorePostsRaw = 10
