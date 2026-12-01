@@ -69,17 +69,9 @@ export function calculateScore(profile: GmbProfileData, publicScan = false): Sco
   const services = scoreServices(profile, publicScan)
   const attributes = scoreAttributes(profile, publicScan)
 
-  // Em scans publicos, categorias indisponiveis nao contam no denominador
-  // O total e reescalonado para 100 baseado apenas nas categorias disponiveis
-  if (publicScan) {
-    const allCats = [info, photos, reviews, posts, services, attributes]
-    const available = allCats.filter(c => !c.unavailable)
-    const totalScore = available.reduce((s, c) => s + c.score, 0)
-    const totalMax = available.reduce((s, c) => s + c.maxScore, 0)
-    const total = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0
-    return { total, categories: { info, photos, reviews, posts, services, attributes } }
-  }
-
+  // Score bruto: soma direta de todas as categorias (incluindo 0 das indisponiveis)
+  // Nao reescalar. Categorias indisponiveis ficam como "nao avaliado" na UI
+  // mas o total reflete que falta informacao (incentiva o usuario a conectar)
   const total = info.score + photos.score + reviews.score + posts.score + services.score + attributes.score
   return { total, categories: { info, photos, reviews, posts, services, attributes } }
 }
