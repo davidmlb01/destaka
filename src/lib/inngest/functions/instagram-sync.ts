@@ -10,6 +10,7 @@ import { GBPClient } from '@/lib/google/gbp-client'
 import { getValidTokenForOrg } from '@/lib/google/token-refresh'
 import { publishPost as zernioPublishPost } from '@/lib/zernio/client'
 import { geotagAndUpload } from '@/lib/media/geotag'
+import { createWhatsAppClient } from '@/lib/whatsapp/client'
 
 const MAX_POSTS_PER_WEEK = 5
 const MAX_GBP_PUBLISHES_PER_WEEK = 5
@@ -296,64 +297,125 @@ export const instagramSync = inngest.createFunction(
         let published = 0
         let skipped = 0
 
-        for (const post of readyPosts) {
-          try {
-            // Geotag na imagem com coordenadas do perfil GBP
-            const geotaggedUrl = post.image_url ? await geotagAndUpload(org.id, post.image_url) : undefined
-            // Zernio primeiro, GBP v4 legacy como fallback
-            let gbpPostId = await publishViaZernio(org.id, post.rewritten_caption, geotaggedUrl)
+        for (let idx = 0; idx < readyPosts.length; idx++) {
+          const post = readyPosts[idx]
 
-            if (!gbpPostId) {
-              const validToken = await getValidTokenForOrg(db, org.id)
-              if (validToken) {
-                const client = new GBPClient(validToken)
-                const gbpPost = await client.createPost(org.gbp_location_id, {
-                  summary: post.rewritten_caption,
-                  imageUrl: geotaggedUrl,
-                })
-                gbpPostId = gbpPost.name ?? null
+          if (idx === 0) {
+            // Primeiro post: publica imediatamente
+            try {
+              // Geotag na imagem com coordenadas do perfil GBP
+              const geotaggedUrl = post.image_url ? await geotagAndUpload(org.id, post.image_url) : undefined
+              // Zernio primeiro, GBP v4 legacy como fallback
+              let gbpPostId = await publishViaZernio(org.id, post.rewritten_caption, geotaggedUrl)
+
+              if (!gbpPostId) {
+                const validToken = await getValidTokenForOrg(db, org.id)
+                if (validToken) {
+                  const client = new GBPClient(validToken)
+                  const gbpPost = await client.createPost(org.gbp_location_id, {
+                    summary: post.rewritten_caption,
+                    imageUrl: geotaggedUrl,
+                  })
+                  gbpPostId = gbpPost.name ?? null
+                }
               }
-            }
 
-            if (gbpPostId) {
-              await db.from('instagram_posts')
-                .update({
+              if (gbpPostId) {
+                await db.from('instagram_posts')
+                  .update({
+                    status: 'published',
+                    gbp_post_id: gbpPostId,
+                    published_to_gbp_at: new Date().toISOString(),
+                  })
+                  .eq('id', post.id)
+
+                await db.from('posts').insert({
+                  organization_id: org.id,
+                  content: post.rewritten_caption,
+                  post_type: 'educativo',
                   status: 'published',
+                  published_at: new Date().toISOString(),
                   gbp_post_id: gbpPostId,
-                  published_to_gbp_at: new Date().toISOString(),
+                  photo_suggestion: 'Foto original do Instagram',
                 })
-                .eq('id', post.id)
-
-              await db.from('posts').insert({
-                organization_id: org.id,
-                content: post.rewritten_caption,
-                post_type: 'educativo',
-                status: 'published',
-                published_at: new Date().toISOString(),
-                gbp_post_id: gbpPostId,
-                photo_suggestion: 'Foto original do Instagram',
-              })
-              published++
-            } else {
-              console.error(`[instagram-sync] Post ${post.id}: Zernio e GBP v4 falharam na publicação`)
+                published++
+              } else {
+                console.error(`[instagram-sync] Post ${post.id}: Zernio e GBP v4 falharam na publicação`)
+                await db.from('instagram_posts')
+                  .update({
+                    status: 'failed',
+                    skip_reason: 'Zernio e GBP v4 falharam na publicação',
+                  })
+                  .eq('id', post.id)
+                skipped++
+              }
+            } catch (err) {
+              console.error(`[instagram-sync] Falha ao publicar post ${post.id}:`, err)
               await db.from('instagram_posts')
                 .update({
                   status: 'failed',
-                  skip_reason: 'Zernio e GBP v4 falharam na publicação',
+                  skip_reason: err instanceof Error ? err.message : 'Publicacao falhou',
                 })
                 .eq('id', post.id)
               skipped++
             }
-          } catch (err) {
-            console.error(`[instagram-sync] Falha ao publicar post ${post.id}:`, err)
+          } else {
+            // Posts seguintes: agendar para dias futuros (amanha + idx dias, as 13h UTC)
+            const scheduleDate = new Date()
+            scheduleDate.setUTCDate(scheduleDate.getUTCDate() + idx)
+            scheduleDate.setUTCHours(13, 0, 0, 0)
+
+            const geotaggedUrl = post.image_url ? await geotagAndUpload(org.id, post.image_url) : undefined
+
+            await db.from('posts').insert({
+              organization_id: org.id,
+              content: post.rewritten_caption,
+              post_type: 'educativo',
+              status: 'scheduled',
+              scheduled_at: scheduleDate.toISOString(),
+              photo_suggestion: geotaggedUrl ?? post.image_url ?? 'Foto original do Instagram',
+            })
+
             await db.from('instagram_posts')
-              .update({
-                status: 'failed',
-                skip_reason: err instanceof Error ? err.message : 'Publicacao falhou',
-              })
+              .update({ status: 'used' })
               .eq('id', post.id)
-            skipped++
+
+            published++ // contado como processado
           }
+        }
+
+        // Notificar o profissional via WhatsApp sobre posts agendados
+        try {
+          const { data: orgData } = await db
+            .from('organizations')
+            .select('phone, name')
+            .eq('id', org.id)
+            .maybeSingle()
+
+          if (orgData?.phone) {
+            const { count: pendingCount } = await db
+              .from('posts')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', org.id)
+              .eq('status', 'scheduled')
+
+            if (pendingCount && pendingCount > 0) {
+              const wa = createWhatsAppClient()
+              const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://destaka.com.br'}/dashboard/posts`
+              let phone = orgData.phone.replace(/\D/g, '')
+              if (!phone.startsWith('55')) phone = '55' + phone
+
+              await wa.sendMessage(phone, 'destaka_posts_pendentes', {
+                '1': orgData.name ?? 'Profissional',
+                '2': String(pendingCount),
+                '3': dashboardUrl,
+              })
+              console.log(`[instagram-sync] WhatsApp enviado para ${orgData.name}: ${pendingCount} posts agendados`)
+            }
+          }
+        } catch (waErr) {
+          console.error(`[instagram-sync] Falha ao enviar WhatsApp para org ${org.id}:`, waErr)
+          // Nao falhar a funcao por causa de notificacao
         }
 
         return { org_id: org.id, published, skipped }

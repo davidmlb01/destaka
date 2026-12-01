@@ -12,6 +12,7 @@ import { resend, FROM } from '@/lib/email/index'
 import { getBrandName } from '@/lib/vertical-vocab'
 import { publishPost as zernioPublishPost } from '@/lib/zernio/client'
 import { geotagAndUpload } from '@/lib/media/geotag'
+import { createWhatsAppClient } from '@/lib/whatsapp/client'
 
 function admin() {
   return createAdminSupa(
@@ -290,27 +291,39 @@ export const postGenerator = inngest.createFunction(
           }
 
           if (isAutomatic) {
-            // Modo automatico: publica imediatamente via Zernio ou GBP legacy
-            let gbpPostId = await publishViaZernio(orgId, generated.content)
-            if (!gbpPostId && validToken) {
-              gbpPostId = await publishGbpPostLegacy(validToken, org.gbp_location_id, generated.content)
-            }
+            if (i === 0) {
+              // Primeiro post da semana: publica imediatamente via Zernio ou GBP legacy
+              let gbpPostId = await publishViaZernio(orgId, generated.content)
+              if (!gbpPostId && validToken) {
+                gbpPostId = await publishGbpPostLegacy(validToken, org.gbp_location_id, generated.content)
+              }
 
-            const postStatus = gbpPostId ? 'published' : 'failed'
-            if (!gbpPostId) {
-              console.error(`[post-generator] Org ${orgId} post ${i + 1}/5: Zernio e GBP v4 falharam.`)
+              const postStatus = gbpPostId ? 'published' : 'failed'
+              if (!gbpPostId) {
+                console.error(`[post-generator] Org ${orgId} post ${i + 1}/5: Zernio e GBP v4 falharam.`)
+              }
+              await db.from('posts').insert({
+                organization_id: orgId,
+                content: generated.content,
+                post_type: postType,
+                status: postStatus,
+                published_at: gbpPostId ? new Date().toISOString() : null,
+                gbp_post_id: gbpPostId,
+                photo_suggestion: generated.photo_suggestion,
+                scheduled_at: scheduleDate.toISOString(),
+                error_detail: gbpPostId ? null : 'Publicacao falhou: Zernio e GBP v4 indisponiveis',
+              })
+            } else {
+              // Posts seguintes: agendar para o dia correto (scheduled-post-publisher publica)
+              await db.from('posts').insert({
+                organization_id: orgId,
+                content: generated.content,
+                post_type: postType,
+                status: 'scheduled',
+                photo_suggestion: generated.photo_suggestion,
+                scheduled_at: scheduleDate.toISOString(),
+              })
             }
-            await db.from('posts').insert({
-              organization_id: orgId,
-              content: generated.content,
-              post_type: postType,
-              status: postStatus,
-              published_at: gbpPostId ? new Date().toISOString() : null,
-              gbp_post_id: gbpPostId,
-              photo_suggestion: generated.photo_suggestion,
-              scheduled_at: scheduleDate.toISOString(),
-              error_detail: gbpPostId ? null : 'Publicacao falhou: Zernio e GBP v4 indisponiveis',
-            })
           } else {
             // Modo manual: cria como pending com scheduled_at sugerido para a semana
             await db.from('posts').insert({
@@ -324,6 +337,42 @@ export const postGenerator = inngest.createFunction(
           }
 
           generatedTypes.push(postType)
+        }
+
+        // Notifica por WhatsApp quando ha posts agendados (automatico ou manual)
+        if (generatedTypes.length > 0) {
+          try {
+            const { data: orgPhone } = await db
+              .from('organizations')
+              .select('phone, name')
+              .eq('id', orgId)
+              .maybeSingle()
+
+            if (orgPhone?.phone) {
+              const { count: pendingCount } = await db
+                .from('posts')
+                .select('id', { count: 'exact', head: true })
+                .eq('organization_id', orgId)
+                .in('status', isAutomatic ? ['scheduled'] : ['pending'])
+
+              if (pendingCount && pendingCount > 0) {
+                const wa = createWhatsAppClient()
+                const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://destaka.com.br'}/dashboard/posts`
+                let phone = orgPhone.phone.replace(/\D/g, '')
+                if (!phone.startsWith('55')) phone = '55' + phone
+
+                await wa.sendMessage(phone, 'destaka_posts_pendentes', {
+                  '1': orgPhone.name ?? 'Profissional',
+                  '2': String(pendingCount),
+                  '3': dashboardUrl,
+                })
+                console.log(`[post-generator] WhatsApp enviado para ${orgPhone.name}: ${pendingCount} posts`)
+              }
+            }
+          } catch (waErr) {
+            console.error(`[post-generator] Falha ao enviar WhatsApp para org ${orgId}:`, waErr)
+            // Nao falhar a funcao por causa de notificacao
+          }
         }
 
         // Notifica por email uma unica vez (somente modo manual, se ao menos 1 post gerado)
