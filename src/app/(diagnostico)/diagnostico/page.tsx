@@ -90,6 +90,32 @@ export default function DiagnosticoPage() {
       .catch(() => {})
   }, [])
 
+  // Erro de autenticação ou organização não encontrada: redirecionar para login
+  const errorStatus = (error as unknown as Record<string, unknown>)?.status as number | undefined
+  if (error && (errorStatus === 401 || errorStatus === 404)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-base)' }}>
+        <div className="text-center max-w-sm">
+          <p className="font-display font-bold" style={{ fontSize: 18, color: 'var(--text-primary)', marginBottom: 8 }}>
+            {errorStatus === 401 ? 'Sessão expirada' : 'Perfil não encontrado'}
+          </p>
+          <p style={{ fontSize: 14, color: 'var(--text-tertiary)', marginBottom: 24, lineHeight: 1.7 }}>
+            {errorStatus === 401
+              ? 'Faça login novamente para acessar o diagnóstico.'
+              : 'Faça login com sua conta Google para conectar seu perfil do Google Meu Negócio.'}
+          </p>
+          <a
+            href="/login"
+            className="inline-flex items-center justify-center gap-2 font-display font-bold rounded-full px-6 py-3 text-[15px] text-white"
+            style={{ background: 'var(--accent)' }}
+          >
+            Fazer login
+          </a>
+        </div>
+      </div>
+    )
+  }
+
   // Loading inicial (sem nenhum dado ainda)
   if (isLoading || error || !data) {
     return (

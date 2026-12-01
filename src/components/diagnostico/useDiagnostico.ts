@@ -2,7 +2,16 @@
 
 import useSWR from 'swr'
 
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+const fetcher = async (url: string) => {
+  const r = await fetch(url)
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}))
+    const err = new Error(body.error ?? `HTTP ${r.status}`)
+    ;(err as unknown as Record<string, unknown>).status = r.status
+    throw err
+  }
+  return r.json()
+}
 
 export interface DiagGap {
   field: string
@@ -79,7 +88,9 @@ export function useDiagnostico() {
       revalidateOnFocus: false,
       dedupingInterval: 60000,
       // Polling: revalida a cada 3s enquanto score ou mapa nao chegarem
+      // Para de fazer polling se a API retornou erro (401, 404)
       refreshInterval: (latestData) => {
+        if (!latestData) return 0 // erro ou sem dados: nao fazer polling
         const hasScore = latestData?.score && (latestData.score.atual > 0 || (latestData.gaps ?? []).length > 0)
         const hasMap = !!latestData?.mapa
         if (!hasScore || !hasMap) return 3000
