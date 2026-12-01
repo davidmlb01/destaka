@@ -667,13 +667,18 @@ export default async function AdminPage() {
   const totalPending = Object.values(pendingByOrg).reduce((a, b) => a + b, 0)
   const payingOrgs = orgs.filter(o => o.subscription_status === 'active')
   const mrr = payingOrgs.length * 197
-  const freeOrgs = orgs.filter(o => o.subscription_status !== 'active' && o.subscription_status !== 'cancelled')
+  const freeOrgs = orgs.filter(o => o.subscription_status === 'free')
   const cancelledOrgs = orgs.filter(o => o.subscription_status === 'cancelled')
+  // Clientes = pagantes + free autorizado. null = lead, não aparece como cliente.
+  const clientOrgs = orgs.filter(o => o.subscription_status === 'active' || o.subscription_status === 'free')
   const brokenTokens = orgs.filter(o => {
     const t = tokenByOrg[o.id]
     return !t?.hasToken || isTokenStale(t.updatedAt)
   })
-  const realScoreValues = Object.values(realScoreByOrg)
+  const clientOrgIds = new Set(clientOrgs.map(o => o.id))
+  const realScoreValues = Object.entries(realScoreByOrg)
+    .filter(([id]) => clientOrgIds.has(id))
+    .map(([, v]) => v)
   const avgScore = realScoreValues.length > 0
     ? Math.round(realScoreValues.reduce((a, b) => a + b, 0) / realScoreValues.length)
     : 0
@@ -960,7 +965,7 @@ export default async function AdminPage() {
           {/* Secao 5: Clientes */}
           <section id="clients" className="rounded-2xl overflow-hidden" style={{ background: 'var(--admin-bg-card)', backgroundImage: 'var(--admin-gradient-card)', border: '1px solid var(--admin-border-card)', boxShadow: 'var(--admin-shadow-md)' }} aria-labelledby="clients-heading">
             <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--admin-border-subtle)' }}>
-              <h2 id="clients-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Clientes ({orgs.length})</h2>
+              <h2 id="clients-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Clientes ({clientOrgs.length})</h2>
               <div className="flex gap-2 text-xs flex-wrap">
                 <span style={{ color: 'var(--admin-success)' }} className="font-semibold">{payingOrgs.length} pagantes</span>
                 <span style={{ color: 'var(--admin-text-muted)' }}>|</span>
@@ -976,7 +981,7 @@ export default async function AdminPage() {
               </div>
             </div>
 
-            {orgs.length === 0 ? (
+            {clientOrgs.length === 0 ? (
               <div className="px-6 py-12 text-center">
                 <p className="text-sm" style={{ color: 'var(--admin-text-muted)' }}>Nenhum cliente cadastrado ainda.</p>
               </div>
@@ -995,7 +1000,7 @@ export default async function AdminPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {orgs.map((org, i) => {
+                    {clientOrgs.map((org, i) => {
                       const scoreArr = scoresByOrg[org.id]
                       const current = scoreArr?.[0]
                       const previous = scoreArr?.[1]
@@ -1004,7 +1009,7 @@ export default async function AdminPage() {
                       const pending = pendingByOrg[org.id] ?? 0
                       const token = tokenByOrg[org.id]
                       const tokenBroken = !token?.hasToken || isTokenStale(token.updatedAt)
-                      const subStatus = org.subscription_status ?? 'free'
+                      const subStatus = org.subscription_status ?? 'unknown'
                       const sub = SUB_STYLE[subStatus] ?? SUB_STYLE.free
                       const faixa = current ? (FAIXA_STYLE[current.faixa] ?? { bg: 'rgba(142,182,155,0.1)', text: 'var(--admin-text-muted)' }) : null
                       const lastScoreDate = current?.snapshot_date
