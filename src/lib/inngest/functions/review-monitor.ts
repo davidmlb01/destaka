@@ -10,6 +10,7 @@ import { getValidTokenForOrg } from '@/lib/google/token-refresh'
 import { sendReviewApprovalEmail } from '@/lib/email/review-approval'
 import { sendNegativeReviewAlert } from '@/lib/email/review-alert'
 import { handleTokenFailure } from '@/lib/alerts/token-alert-helper'
+import { createWhatsAppClient } from '@/lib/whatsapp/client'
 import { listReviews as zernioListReviews, replyToReview as zernioReplyToReview } from '@/lib/zernio/client'
 
 function admin() {
@@ -58,7 +59,7 @@ export const reviewMonitor = inngest.createFunction(
         // Busca configurações da organização
         const { data: org } = await db
           .from('organizations')
-          .select('name, specialty, tone, automation_preference, gbp_location_id, lgpd_ai_consent, lgpd_consent_date')
+          .select('name, specialty, tone, automation_preference, gbp_location_id, lgpd_ai_consent, lgpd_consent_date, phone')
           .eq('id', orgId)
           .single()
 
@@ -313,6 +314,23 @@ export const reviewMonitor = inngest.createFunction(
                 })
 
                 alertsSent++
+
+                // Notifica via WhatsApp sobre avaliacao negativa
+                try {
+                  if (org.phone) {
+                    const wa = createWhatsAppClient()
+                    let phone = org.phone.replace(/\D/g, '')
+                    if (!phone.startsWith('55')) phone = '55' + phone
+                    await wa.sendMessage(phone, 'destaka_avaliacao_negativa', {
+                      '1': org.name ?? 'Profissional',
+                      '2': authorName,
+                      '3': String(rating),
+                      '4': dashboardUrl,
+                    })
+                  }
+                } catch (waErr) {
+                  console.error(`[review-monitor] WhatsApp avaliacao negativa falhou:`, waErr)
+                }
               } catch (alertErr) {
                 console.error(`[review-monitor] Falha ao enviar alerta de review negativo: org=${orgId}, review=${review.reviewId}`, alertErr)
               }
@@ -409,6 +427,24 @@ export const reviewMonitor = inngest.createFunction(
           }
 
           responsesQueued++
+
+          // Notifica via WhatsApp sobre nova avaliacao positiva
+          try {
+            if (org.phone) {
+              const wa = createWhatsAppClient()
+              let phone = org.phone.replace(/\D/g, '')
+              if (!phone.startsWith('55')) phone = '55' + phone
+              const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://destaka.com.br'
+              await wa.sendMessage(phone, 'destaka_nova_avaliacao', {
+                '1': org.name ?? 'Profissional',
+                '2': authorName,
+                '3': String(rating),
+                '4': `${appUrl}/dashboard/reviews`,
+              })
+            }
+          } catch (waErr) {
+            console.error(`[review-monitor] WhatsApp nova avaliacao falhou:`, waErr)
+          }
         }
 
         return {
