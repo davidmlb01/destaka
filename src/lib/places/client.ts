@@ -17,7 +17,7 @@ export interface PlaceDetails {
   user_ratings_total: number | null
   opening_hours: { weekday_text: string[] } | null
   photos: Array<{ photo_reference: string }> | null
-  reviews: Array<{ text: string; rating: number; author_name: string }> | null
+  reviews: Array<{ text: string; rating: number; author_name: string; author_response?: { text: string } }> | null
   types: string[]
   business_status: string | null
   place_id: string

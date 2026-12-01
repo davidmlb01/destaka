@@ -44,7 +44,7 @@ export function placeDetailsToProfileData(place: PlaceDetails): GmbProfileData {
 
 export function scoreFromPlaceDetails(place: PlaceDetails) {
   const profileData = placeDetailsToProfileData(place)
-  return { score: calculateScore(profileData), profileData }
+  return { score: calculateScore(profileData, true), profileData }
 }
 
 // Mock para quando a Places API nao esta configurada

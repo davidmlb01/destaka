@@ -13,6 +13,41 @@ export function CategoryRow({ category, expanded, onToggle }: {
   onToggle: () => void
 }) {
   const perfect = category.issues.length === 0
+  const unavailable = !!category.unavailable
+
+  if (unavailable) {
+    return (
+      <div
+        className="rounded-xl overflow-hidden"
+        style={{
+          background: 'rgba(0,0,0,0.12)',
+          border: '1px solid rgba(255,255,255,0.05)',
+          opacity: 0.6,
+        }}
+      >
+        <div className="w-full flex items-center gap-3 px-4 py-3">
+          <PinIcon size={14} color="var(--text-muted)" />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
+                {category.label}
+              </span>
+              <span
+                className="text-xs font-medium ml-3 shrink-0 px-2 py-0.5 rounded-full"
+                style={{
+                  color: 'var(--text-muted)',
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                }}
+              >
+                não avaliado
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -86,9 +121,11 @@ export function CategoryRow({ category, expanded, onToggle }: {
                 <p className="text-sm" style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                   {issue.message}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  impacto: +{issue.impact} pts se corrigido
-                </p>
+                {issue.impact > 0 && (
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    impacto: +{issue.impact} pts se corrigido
+                  </p>
+                )}
               </div>
             </div>
           ))}

@@ -39,6 +39,7 @@ export interface CategoryScore {
   maxScore: number
   percentage: number
   issues: ScoreIssue[]
+  unavailable?: boolean
 }
 
 export interface ScoreIssue {
@@ -60,16 +61,26 @@ export interface ScoreResult {
   }
 }
 
-export function calculateScore(profile: GmbProfileData): ScoreResult {
+export function calculateScore(profile: GmbProfileData, publicScan = false): ScoreResult {
   const info = scoreInfo(profile)
   const photos = scorePhotos(profile)
-  const reviews = scoreReviews(profile)
-  const posts = scorePosts(profile)
-  const services = scoreServices(profile)
-  const attributes = scoreAttributes(profile)
+  const reviews = scoreReviews(profile, publicScan)
+  const posts = scorePosts(profile, publicScan)
+  const services = scoreServices(profile, publicScan)
+  const attributes = scoreAttributes(profile, publicScan)
+
+  // Em scans publicos, categorias indisponiveis nao contam no denominador
+  // O total e reescalonado para 100 baseado apenas nas categorias disponiveis
+  if (publicScan) {
+    const allCats = [info, photos, reviews, posts, services, attributes]
+    const available = allCats.filter(c => !c.unavailable)
+    const totalScore = available.reduce((s, c) => s + c.score, 0)
+    const totalMax = available.reduce((s, c) => s + c.maxScore, 0)
+    const total = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0
+    return { total, categories: { info, photos, reviews, posts, services, attributes } }
+  }
 
   const total = info.score + photos.score + reviews.score + posts.score + services.score + attributes.score
-
   return { total, categories: { info, photos, reviews, posts, services, attributes } }
 }
 
@@ -117,24 +128,71 @@ function scorePhotos(p: GmbProfileData): CategoryScore {
   return makeCategory('photos', 'Fotos', score, 20, issues)
 }
 
-function scoreReviews(p: GmbProfileData): CategoryScore {
+function scoreReviews(p: GmbProfileData, publicScan = false): CategoryScore {
   const issues: ScoreIssue[] = []
   let score = 0
 
-  if (p.reviewsCount >= 10) score += 10
-  else issues.push({ field: 'reviews_count', severity: 'critical', message: `Apenas ${p.reviewsCount} ${p.reviewsCount === 1 ? 'avaliação' : 'avaliações'}, ideal: 10+`, impact: 10 })
+  // Volume de avaliacoes (10 pts): escala progressiva
+  if (p.reviewsCount >= 50) {
+    score += 10
+  } else if (p.reviewsCount >= 25) {
+    score += 7
+    issues.push({ field: 'reviews_count', severity: 'warning', message: `${p.reviewsCount} avaliações. Perfis com 50+ dominam o ranking local`, impact: 3 })
+  } else if (p.reviewsCount >= 10) {
+    score += 4
+    issues.push({ field: 'reviews_count', severity: 'warning', message: `${p.reviewsCount} avaliações. Perfis com 50+ dominam o ranking local`, impact: 6 })
+  } else if (p.reviewsCount >= 5) {
+    score += 2
+    issues.push({ field: 'reviews_count', severity: 'critical', message: `Apenas ${p.reviewsCount} avaliações. Perfis com 50+ dominam o ranking local`, impact: 8 })
+  } else {
+    issues.push({ field: 'reviews_count', severity: 'critical', message: `Apenas ${p.reviewsCount} ${p.reviewsCount === 1 ? 'avaliação' : 'avaliações'}. Perfis com 50+ avaliações dominam o ranking local`, impact: 10 })
+  }
 
-  if (p.reviewsAvgRating >= 4.0) score += 10
-  else issues.push({ field: 'rating', severity: 'critical', message: `Nota média ${p.reviewsAvgRating.toFixed(1)}, meta: 4.0+`, impact: 10 })
+  // Media de estrelas (8 pts)
+  if (p.reviewsAvgRating >= 4.5) {
+    score += 8
+  } else if (p.reviewsAvgRating >= 4.0) {
+    score += 6
+    issues.push({ field: 'rating', severity: 'info', message: `Nota média ${p.reviewsAvgRating.toFixed(1)}, ideal: 4.5+`, impact: 2 })
+  } else if (p.reviewsAvgRating >= 3.5) {
+    score += 3
+    issues.push({ field: 'rating', severity: 'warning', message: `Nota média ${p.reviewsAvgRating.toFixed(1)}, ideal: 4.5+`, impact: 5 })
+  } else {
+    issues.push({ field: 'rating', severity: 'critical', message: `Nota média ${p.reviewsAvgRating.toFixed(1)}, meta: 4.0+`, impact: 8 })
+  }
 
-  const replyRate = p.reviewsCount > 0 ? p.reviewsRepliedCount / p.reviewsCount : 0
-  if (replyRate >= 0.8) score += 5
-  else issues.push({ field: 'reply_rate', severity: 'warning', message: `Só ${Math.round(replyRate * 100)}% das avaliações respondidas, ideal: 80%+`, impact: 5 })
+  // Taxa de resposta (5 pts)
+  if (publicScan) {
+    // A Places API (legado) nao retorna respostas do proprietario
+    // Nao penalizar: apenas orientar
+    issues.push({ field: 'reply_rate', severity: 'info', message: 'Taxa de resposta não disponível na verificação pública. Conecte seu perfil para análise completa', impact: 0 })
+  } else {
+    const replyRate = p.reviewsCount > 0 ? p.reviewsRepliedCount / p.reviewsCount : 0
+    if (replyRate >= 0.8) {
+      score += 5
+    } else if (replyRate >= 0.5) {
+      score += 3
+      issues.push({ field: 'reply_rate', severity: 'warning', message: `${Math.round(replyRate * 100)}% das avaliações respondidas, ideal: 80%+`, impact: 2 })
+    } else if (replyRate >= 0.2) {
+      score += 1
+      issues.push({ field: 'reply_rate', severity: 'warning', message: `Apenas ${Math.round(replyRate * 100)}% das avaliações respondidas, ideal: 80%+`, impact: 4 })
+    } else {
+      issues.push({ field: 'reply_rate', severity: 'critical', message: p.reviewsRepliedCount === 0 ? 'Nenhuma avaliação respondida. O Google prioriza perfis que respondem' : `Apenas ${Math.round(replyRate * 100)}% respondidas, ideal: 80%+`, impact: 5 })
+    }
+  }
 
+  // Max atingivel em scan publico: 18/25 (sem taxa de resposta)
+  // Max atingivel em scan autenticado: 23/25 (volume granular ate 50 reviews)
   return makeCategory('reviews', 'Avaliações', score, 25, issues)
 }
 
-function scorePosts(p: GmbProfileData): CategoryScore {
+function scorePosts(p: GmbProfileData, publicScan = false): CategoryScore {
+  if (publicScan) {
+    return makeCategory('posts', 'Posts', 0, 15, [
+      { field: 'posts_unavailable', severity: 'info', message: 'Histórico de posts não disponível na verificação pública. Conecte seu perfil para avaliar', impact: 0 },
+    ], true)
+  }
+
   const issues: ScoreIssue[] = []
   let score = 0
 
@@ -150,7 +208,13 @@ function scorePosts(p: GmbProfileData): CategoryScore {
   return makeCategory('posts', 'Posts', score, 15, issues)
 }
 
-function scoreServices(p: GmbProfileData): CategoryScore {
+function scoreServices(p: GmbProfileData, publicScan = false): CategoryScore {
+  if (publicScan) {
+    return makeCategory('services', 'Serviços', 0, 10, [
+      { field: 'services_unavailable', severity: 'info', message: 'Lista de serviços não disponível na verificação pública. Conecte seu perfil para avaliar', impact: 0 },
+    ], true)
+  }
+
   const issues: ScoreIssue[] = []
   let score = 0
 
@@ -163,7 +227,13 @@ function scoreServices(p: GmbProfileData): CategoryScore {
   return makeCategory('services', 'Serviços', score, 10, issues)
 }
 
-function scoreAttributes(p: GmbProfileData): CategoryScore {
+function scoreAttributes(p: GmbProfileData, publicScan = false): CategoryScore {
+  if (publicScan) {
+    return makeCategory('attributes', 'Atributos', 0, 5, [
+      { field: 'attributes_unavailable', severity: 'info', message: 'Atributos não disponíveis na verificação pública. Conecte seu perfil para avaliar', impact: 0 },
+    ], true)
+  }
+
   const issues: ScoreIssue[] = []
   let score = 0
 
@@ -178,8 +248,17 @@ function makeCategory(
   label: string,
   score: number,
   maxScore: number,
-  issues: ScoreIssue[]
+  issues: ScoreIssue[],
+  unavailable = false
 ): CategoryScore {
   const capped = Math.min(score, maxScore)
-  return { name, label, score: capped, maxScore, percentage: Math.min(100, Math.round((capped / maxScore) * 100)), issues }
+  return {
+    name,
+    label,
+    score: capped,
+    maxScore,
+    percentage: Math.min(100, Math.round((capped / maxScore) * 100)),
+    issues,
+    ...(unavailable ? { unavailable: true } : {}),
+  }
 }
