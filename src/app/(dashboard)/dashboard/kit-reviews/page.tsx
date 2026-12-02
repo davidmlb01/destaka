@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic'
 
-import { getDashboardContext } from '@/lib/dashboard/get-dashboard-context'
+import { getDashboardContext, ensureSubscriber } from '@/lib/dashboard/get-dashboard-context'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import QRCode from 'qrcode'
 import { KitReviewsContent } from './KitReviewsContent'
@@ -14,6 +14,7 @@ function admin() {
 
 export default async function KitReviewsPage() {
   const ctx = await getDashboardContext()
+  ensureSubscriber(ctx)
   const db = admin()
 
   // Buscar place_id via gmb_profiles (mesmo path da landing page)

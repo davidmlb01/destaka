@@ -4,6 +4,11 @@ import { redirect } from 'next/navigation'
 import { isActiveSubscriber } from '@/lib/subscription'
 import { cache } from 'react'
 
+/** Guard: redireciona nao-assinante para diagnostico. Usar nas pages do dashboard. */
+export function ensureSubscriber(ctx: DashboardContext) {
+  if (!ctx.isSubscriber) redirect('/diagnostico')
+}
+
 export interface DashboardContext {
   user: { id: string; email: string }
   orgId: string
@@ -42,9 +47,6 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
     db.from('organizations').select('name, specialty, zernio_account_id').eq('id', orgId).maybeSingle(),
     isActiveSubscriber(orgId),
   ])
-
-  // Nao-assinante nao acessa o dashboard: redireciona para diagnostico
-  if (!subscriber) redirect('/diagnostico')
 
   return {
     user: { id: user.id, email: user.email ?? '' },

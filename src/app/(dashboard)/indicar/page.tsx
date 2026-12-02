@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic'
 
 
-import { getDashboardContext } from '@/lib/dashboard/get-dashboard-context'
+import { getDashboardContext, ensureSubscriber } from '@/lib/dashboard/get-dashboard-context'
 import { IndicarContent } from '@/components/dashboard/IndicarContent'
 
 export default async function IndicarPage() {
   const ctx = await getDashboardContext()
+  ensureSubscriber(ctx)
 
   return (
     <div className="px-6 py-8 max-w-2xl">

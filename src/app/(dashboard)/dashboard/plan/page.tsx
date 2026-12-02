@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 
 import { Badge } from '@/components/ui/Badge'
 import { PinIcon } from '@/components/ui/PinIcon'
-import { getDashboardContext } from '@/lib/dashboard/get-dashboard-context'
+import { getDashboardContext, ensureSubscriber } from '@/lib/dashboard/get-dashboard-context'
 import { CheckoutButton } from './CheckoutButton'
 import { getVocab } from '@/lib/vertical-vocab'
 
@@ -28,6 +28,7 @@ const FEATURES = [
 
 export default async function PlanPage() {
   const ctx = await getDashboardContext()
+  ensureSubscriber(ctx)
   const vocab = getVocab(ctx.specialty)
 
   return (

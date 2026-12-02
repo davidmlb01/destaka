@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic'
 
-import { getDashboardContext } from '@/lib/dashboard/get-dashboard-context'
+import { getDashboardContext, ensureSubscriber } from '@/lib/dashboard/get-dashboard-context'
 import { CompetitorsContent } from '@/components/dashboard/CompetitorsContent'
 import { Badge } from '@/components/ui/Badge'
 
 export default async function CompetitorsPage() {
   const ctx = await getDashboardContext()
+  ensureSubscriber(ctx)
 
   return (
     <div className="px-6 py-8 max-w-5xl">

@@ -1,9 +1,8 @@
 export const dynamic = 'force-dynamic'
 
 
-import { redirect } from 'next/navigation'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
-import { getDashboardContext } from '@/lib/dashboard/get-dashboard-context'
+import { getDashboardContext, ensureSubscriber } from '@/lib/dashboard/get-dashboard-context'
 import { OptimizationsPage } from '@/components/dashboard/OptimizationsPage'
 
 function admin() {
@@ -15,7 +14,7 @@ function admin() {
 
 export default async function OptimizationsRoute() {
   const ctx = await getDashboardContext()
-  if (!ctx.isSubscriber) redirect('/dashboard/upgrade?feature=optimizations')
+  ensureSubscriber(ctx)
 
   const db = admin()
 
