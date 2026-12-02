@@ -22,16 +22,11 @@ export default async function DashboardPage({
     redirect('/diagnostico')
   }
 
-  const db = createAdminSupa(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-  const { data: org } = await db
-    .from('organizations')
-    .select('lgpd_ai_consent')
-    .eq('id', ctx.orgId)
-    .maybeSingle()
-
-  if (!ctx.adminViewing && org?.lgpd_ai_consent !== true) {
+  if (!ctx.adminViewing && !ctx.onboardingComplete && checkoutStatus !== 'success') {
     redirect('/onboarding')
   }
+
+  const db = createAdminSupa(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
   const [{ data: profile }, dashboardData] = await Promise.all([
     db.from('gbp_profiles').select('optimization_report, description, photo_count').eq('organization_id', ctx.orgId).maybeSingle(),

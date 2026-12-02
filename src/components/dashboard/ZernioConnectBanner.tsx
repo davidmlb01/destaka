@@ -38,10 +38,10 @@ export function ZernioConnectBanner({ orgId }: Props) {
     >
       <div className="flex-1">
         <h3 className="font-display font-bold text-white text-[15px] mb-1">
-          Ative a publicação no Google
+          Conecte seu Google Meu Negócio
         </h3>
         <p className="text-[13px]" style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}>
-          Para que o Destaka publique posts e responda avaliações no seu Google Meu Negócio, autorize a conexão abaixo.
+          Para que o Destaka publique posts e responda avaliações, conecte sua conta do Google abaixo.
         </p>
       </div>
       <div className="flex items-center gap-3 shrink-0">
@@ -55,7 +55,7 @@ export function ZernioConnectBanner({ orgId }: Props) {
             cursor: connecting ? 'not-allowed' : 'pointer',
           }}
         >
-          {connecting ? 'Conectando...' : 'Autorizar publicação automática'}
+          {connecting ? 'Conectando...' : 'Conectar ao Google'}
         </button>
         <button
           onClick={() => setDismissed(true)}

@@ -7,9 +7,10 @@ import { cache } from 'react'
 
 const VIP_EMAILS = (process.env.VIP_BYPASS_EMAILS ?? '').split(',').filter(Boolean)
 
-/** Guard: redireciona nao-assinante para diagnostico. Usar nas pages do dashboard. */
+/** Guard: redireciona nao-assinante para diagnostico e onboarding incompleto para onboarding. */
 export function ensureSubscriber(ctx: DashboardContext) {
   if (!ctx.isSubscriber && !ctx.adminViewing) redirect('/diagnostico')
+  if (!ctx.onboardingComplete && !ctx.adminViewing) redirect('/onboarding')
 }
 
 export interface DashboardContext {
@@ -18,6 +19,7 @@ export interface DashboardContext {
   profileName: string
   specialty: string | null
   isSubscriber: boolean
+  onboardingComplete: boolean
   zernioConnected: boolean
   adminViewing?: boolean
 }
@@ -64,7 +66,7 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
   }
 
   const [{ data: org }, subscriber] = await Promise.all([
-    db.from('organizations').select('name, specialty, zernio_account_id').eq('id', orgId).maybeSingle(),
+    db.from('organizations').select('name, specialty, zernio_account_id, lgpd_ai_consent').eq('id', orgId).maybeSingle(),
     isActiveSubscriber(orgId),
   ])
 
@@ -74,6 +76,7 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
     profileName: (org?.name as string) ?? 'Meu Perfil',
     specialty: (org?.specialty as string) ?? null,
     isSubscriber: subscriber,
+    onboardingComplete: org?.lgpd_ai_consent === true,
     zernioConnected: !!(org?.zernio_account_id),
     adminViewing,
   }

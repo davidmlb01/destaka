@@ -37,7 +37,7 @@ function LogoMark({ size = 'md', iconOnly = false, vertical, className = '' }: O
   const verticalSize = Math.round(s.text * 0.48)
 
   return (
-    <span className={`inline-flex items-center ${className}`} style={{ gap: s.gap }}>
+    <span className={`inline-flex items-end ${className}`} style={{ gap: s.gap }}>
       <PinMark w={s.mark} h={markH} fill="var(--accent)" pupil="var(--accent)" />
       {!iconOnly && (
         <span className="inline-flex items-baseline" style={{ gap: s.gap }}>

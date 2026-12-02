@@ -142,7 +142,11 @@ export async function GET(request: NextRequest) {
         if (isSubscriber && orgCheck?.lgpd_ai_consent === true) {
           return NextResponse.redirect(`${origin}/dashboard`)
         }
-        // Nao-assinante ou onboarding incompleto: diagnostico
+        // Assinante sem onboarding: mandar pro onboarding
+        if (isSubscriber && orgCheck?.lgpd_ai_consent !== true) {
+          return NextResponse.redirect(`${origin}/onboarding`)
+        }
+        // Nao-assinante: diagnostico
         return NextResponse.redirect(`${origin}/diagnostico`)
       }
 

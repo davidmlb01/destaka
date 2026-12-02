@@ -28,10 +28,11 @@ export default async function DiagnosticoLayout({
         .eq('id', professional.organization_id)
         .maybeSingle()
 
-      // So redireciona se onboarding completo. Senao, mostra diagnostico normalmente.
       if (org?.lgpd_ai_consent === true) {
         redirect('/dashboard')
       }
+      // Assinante sem onboarding: mandar completar antes de ver diagnostico
+      redirect('/onboarding')
     }
   }
 

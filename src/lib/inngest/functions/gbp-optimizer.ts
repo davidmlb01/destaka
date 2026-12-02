@@ -30,7 +30,9 @@ export const gbpOptimizer = inngest.createFunction(
         db.from('gbp_profiles')
           .select('location_id, description, categories, services, address, audit_report')
           .eq('organization_id', orgId)
-          .single(),
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
         db.from('competitors')
           .select('categories')
           .eq('organization_id', orgId),
