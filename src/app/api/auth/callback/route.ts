@@ -159,8 +159,8 @@ export async function GET(request: NextRequest) {
             locationPhone = locations[0].phone || ''
             locationCategory = locations[0].category || ''
           }
-        } catch {
-          // GBP API indisponivel, segue com dados do Google profile
+        } catch (e) {
+          console.warn('[callback] listGmbLocations falhou:', e instanceof Error ? e.message : e)
         }
       }
 

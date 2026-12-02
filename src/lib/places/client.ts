@@ -186,32 +186,43 @@ export async function extractQueryFromUrl(input: string): Promise<string> {
 export async function searchPlace(query: string, lat?: number | null, lng?: number | null): Promise<string | null> {
   if (!API_KEY) return null
 
+  const fetchOpts = { signal: AbortSignal.timeout(8000) }
+
   if (lat != null && lng != null) {
-    // Nearby Search: keyword + location + radius (restringe geograficamente, nao apenas bias)
     const nearbyUrl = `${PLACES_BASE}/nearbysearch/json?keyword=${encodeURIComponent(query)}&location=${lat},${lng}&radius=50000&language=pt-BR&key=${API_KEY}`
-    const nearbyRes = await fetch(nearbyUrl)
+    const nearbyRes = await fetch(nearbyUrl, fetchOpts)
     const nearbyData = await nearbyRes.json() as TextSearchResponse
 
     if (nearbyData.status === 'OK' && nearbyData.results?.length) {
       return nearbyData.results[0].place_id
     }
+    if (nearbyData.status !== 'OK' && nearbyData.status !== 'ZERO_RESULTS') {
+      console.warn(`[places] Nearby Search status: ${nearbyData.status} for "${query}"`)
+    }
 
-    // Fallback: Text Search com location
     const tsUrl = `${PLACES_BASE}/textsearch/json?query=${encodeURIComponent(query)}&language=pt-BR&location=${lat},${lng}&radius=50000&key=${API_KEY}`
-    const tsRes = await fetch(tsUrl)
+    const tsRes = await fetch(tsUrl, fetchOpts)
     const tsData = await tsRes.json() as TextSearchResponse
 
     if (tsData.status === 'OK' && tsData.results?.length) {
       return tsData.results[0].place_id
     }
+    if (tsData.status !== 'OK' && tsData.status !== 'ZERO_RESULTS') {
+      console.warn(`[places] Text Search (loc) status: ${tsData.status} for "${query}"`)
+    }
   }
 
-  // Sem coordenadas: Text Search global
   const url = `${PLACES_BASE}/textsearch/json?query=${encodeURIComponent(query)}&language=pt-BR&key=${API_KEY}`
-  const res = await fetch(url)
+  const res = await fetch(url, fetchOpts)
   const data = await res.json() as TextSearchResponse
 
-  if (data.status !== 'OK' || !data.results.length) return null
+  if (data.status !== 'OK') {
+    if (data.status !== 'ZERO_RESULTS') {
+      console.warn(`[places] Text Search status: ${data.status} for "${query}"`)
+    }
+    return null
+  }
+  if (!data.results.length) return null
   return data.results[0].place_id
 }
 
@@ -226,9 +237,12 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
   ].join(',')
 
   const url = `${PLACES_BASE}/details/json?place_id=${placeId}&fields=${fields}&language=pt-BR&key=${API_KEY}`
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
   const data = await res.json() as DetailsResponse
 
-  if (data.status !== 'OK') return null
+  if (data.status !== 'OK') {
+    console.warn(`[places] Place Details status: ${data.status} for ${placeId}`)
+    return null
+  }
   return data.result
 }
