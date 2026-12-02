@@ -25,8 +25,8 @@ const PAID_ITEMS = [
   { label: 'Indicar', href: '/indicar', locked: false },
 ]
 
-// Export for backward compatibility
-export const NAV_ITEMS = PAID_ITEMS.map(i => ({ label: i.label, href: i.href }))
+// Export para MobileNav (com lock info)
+export { FREE_ITEMS, PAID_ITEMS }
 
 function specialtyToVertical(specialty?: string | null): string | undefined {
   if (!specialty) return undefined

@@ -78,6 +78,7 @@ function createServiceClient() {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
+  const nextParam = searchParams.get('next')
   const ALLOWED_ORIGINS = ['https://destaka.com.br', 'https://www.destaka.com.br']
   const rawOrigin = new URL(request.url).origin
   const origin = ALLOWED_ORIGINS.includes(rawOrigin) ? rawOrigin : 'https://destaka.com.br'
@@ -137,10 +138,11 @@ export async function GET(request: NextRequest) {
 
         const userEmail = user.email ?? ''
 
-        // Assinante com onboarding completo: direto pro dashboard
+        // Assinante com onboarding completo: direto pro dashboard (ou next param se veio de reconnect)
         // Zernio connect movido para banner na dashboard (sem interromper login)
+        const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null
         if (isSubscriber && orgCheck?.lgpd_ai_consent === true) {
-          return NextResponse.redirect(`${origin}/dashboard`)
+          return NextResponse.redirect(`${origin}${safeNext ?? '/dashboard'}`)
         }
         // Assinante sem onboarding: mandar pro onboarding
         if (isSubscriber && orgCheck?.lgpd_ai_consent !== true) {

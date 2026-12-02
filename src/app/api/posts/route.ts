@@ -41,12 +41,16 @@ export async function GET() {
     created_at: p.created_at as string,
   }))
 
+  const scheduledNext = mappedPosts
+    .filter(p => (p.status === 'scheduled' || p.status === 'approved') && p.scheduled_at)
+    .sort((a, b) => new Date(a.scheduled_at!).getTime() - new Date(b.scheduled_at!).getTime())[0] ?? null
+
   return privateJson({
     posts: mappedPosts,
     total: count ?? 0,
     page: 1,
     pageSize: 20,
-    scheduledNext: null,
+    scheduledNext,
     autoPostMode: org?.automation_preference === 'automatico' ? 'automatic' : 'approval',
     profile: {
       id: (gbp?.id as string) ?? orgId,

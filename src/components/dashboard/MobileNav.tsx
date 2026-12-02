@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Logo } from '@/components/ui/Logo'
 import { PinIcon } from '@/components/ui/PinIcon'
-import { NAV_ITEMS } from './DashboardLayout'
+import { FREE_ITEMS, PAID_ITEMS } from './DashboardLayout'
 import { useBadges } from './hooks/useBadges'
 
 const BADGE_MAP: Record<string, 'reviews' | 'posts' | 'optimizations'> = {
@@ -31,15 +31,28 @@ interface MobileNavProps {
   userEmail: string
   activeHref?: string
   specialty?: string | null
+  isSubscriber?: boolean
 }
 
-export function MobileNav({ profileName, userEmail, activeHref, specialty }: MobileNavProps) {
+export function MobileNav({ profileName, userEmail, activeHref, specialty, isSubscriber = true }: MobileNavProps) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
   const badges = useBadges()
+  const items = isSubscriber ? PAID_ITEMS : FREE_ITEMS
 
   function isActive(href: string) {
     return activeHref ? href === activeHref : pathname === href
+  }
+
+  function handleNavClick(e: React.MouseEvent, item: { href: string; locked: boolean }) {
+    if (item.locked) {
+      e.preventDefault()
+      setOpen(false)
+      router.push(`/dashboard/upgrade?feature=${encodeURIComponent(item.href.split('/').pop() || '')}`)
+    } else {
+      setOpen(false)
+    }
   }
 
   return (
@@ -113,24 +126,30 @@ export function MobileNav({ profileName, userEmail, activeHref, specialty }: Mob
 
         {/* Nav */}
         <nav className="flex flex-col gap-1 flex-1">
-          {NAV_ITEMS.map(item => {
+          {items.map(item => {
             const active = isActive(item.href)
             return (
               <Link
                 key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
+                href={item.locked ? '#' : item.href}
+                onClick={(e) => handleNavClick(e, item)}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
                 style={{
                   background: active ? 'var(--accent-bg)' : 'transparent',
-                  color: active ? 'var(--accent-bright)' : 'var(--text-tertiary)',
+                  color: item.locked ? 'var(--text-muted)' : active ? 'var(--accent-bright)' : 'var(--text-tertiary)',
                   border: active ? '1px solid var(--border-accent-soft)' : '1px solid transparent',
                   textDecoration: 'none',
+                  opacity: item.locked ? 0.5 : 1,
                 }}
               >
                 <PinIcon size={15} color={active ? 'var(--accent)' : 'var(--text-tertiary)'} bg="transparent" />
                 {item.label}
-                {(() => {
+                {item.locked && (
+                  <svg className="ml-auto" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                )}
+                {!item.locked && (() => {
                   const badgeKey = BADGE_MAP[item.href]
                   const count = badgeKey ? badges[badgeKey] : 0
                   if (!count) return null
@@ -148,8 +167,16 @@ export function MobileNav({ profileName, userEmail, activeHref, specialty }: Mob
           })}
         </nav>
 
-        {/* User + logout */}
+        {/* Footer: Configuracoes + user + logout */}
         <div className="px-2 pt-4" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+          <Link
+            href="/configuracoes"
+            onClick={() => setOpen(false)}
+            className="block text-xs mb-3 transition-colors"
+            style={{ color: 'var(--text-tertiary)', textDecoration: 'none' }}
+          >
+            Configurações
+          </Link>
           <p className="text-xs truncate mb-2" style={{ color: 'var(--text-muted)' }}>{userEmail}</p>
           <a href="/api/auth/signout" className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Sair

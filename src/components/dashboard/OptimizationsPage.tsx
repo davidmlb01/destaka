@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { toast } from 'sonner'
 
 /* ─── Types ─── */
 
@@ -52,7 +53,7 @@ interface Props {
   currentScore: number | null
 }
 
-type SectionStatus = 'idle' | 'applying' | 'done' | 'error'
+type SectionStatus = 'idle' | 'applying' | 'done' | 'warning' | 'error'
 
 const FOCUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   seo: { label: 'SEO', color: '#14B8A6', bg: 'rgba(20,184,166,0.15)' },
@@ -126,7 +127,11 @@ export function OptimizationsPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ automation_preference: newValue }),
       })
-      if (res.ok) setAutoPilot(!autoPilot)
+      if (res.ok) {
+        setAutoPilot(!autoPilot)
+      } else {
+        toast.error('Erro ao alterar modo. Tente novamente.')
+      }
     } finally {
       setAutoToggling(false)
     }
@@ -142,7 +147,12 @@ export function OptimizationsPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'description', value: descriptionText }),
       })
-      setDescStatus(res.ok ? 'done' : 'error')
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setDescStatus(data.applied_to_google === false ? 'warning' : 'done')
+      } else {
+        setDescStatus('error')
+      }
     } catch {
       setDescStatus('error')
     }
@@ -161,7 +171,12 @@ export function OptimizationsPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'categories', value: { additionalCategories } }),
       })
-      setCatStatus(res.ok ? 'done' : 'error')
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setCatStatus(data.applied_to_google === false ? 'warning' : 'done')
+      } else {
+        setCatStatus('error')
+      }
     } catch {
       setCatStatus('error')
     }
@@ -182,7 +197,12 @@ export function OptimizationsPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'attributes', value: attributes }),
       })
-      setAttrStatus(res.ok ? 'done' : 'error')
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setAttrStatus(data.applied_to_google === false ? 'warning' : 'done')
+      } else {
+        setAttrStatus('error')
+      }
     } catch {
       setAttrStatus('error')
     }
@@ -207,7 +227,12 @@ export function OptimizationsPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'services', value: entries }),
       })
-      setSvcStatus(res.ok ? 'done' : 'error')
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setSvcStatus(data.applied_to_google === false ? 'warning' : 'done')
+      } else {
+        setSvcStatus('error')
+      }
     } catch {
       setSvcStatus('error')
     }
@@ -790,6 +815,17 @@ function SectionButton({
           <polyline points="20 6 9 17 4 12" />
         </svg>
         Aplicado
+      </span>
+    )
+  }
+
+  if (status === 'warning') {
+    return (
+      <span className="text-sm font-semibold flex items-center gap-1.5" style={{ color: '#FBBF24' }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        Salvo. Reconecte o Google para aplicar no perfil.
       </span>
     )
   }
