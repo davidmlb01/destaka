@@ -108,9 +108,16 @@ export class GBPClient {
   }
 
   async listLocations(accountName: string): Promise<GBPLocation[]> {
-    const url = `https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?readMask=name,title,categories,storefrontAddress,phoneNumbers,regularHours,profile,websiteUri,metadata,attributes,serviceItems`
+    // attributes e serviceItems nao sao validos no readMask do locations.list
+    // Devem ser buscados separadamente via locations.get se necessario
+    const url = `https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?readMask=name,title,categories,storefrontAddress,phoneNumbers,regularHours,profile,websiteUri,metadata`
     const data = await this.fetch<{ locations?: GBPLocation[] }>(url)
     return data.locations ?? []
+  }
+
+  async getLocation(locationName: string): Promise<GBPLocation> {
+    const url = `https://mybusinessbusinessinformation.googleapis.com/v1/${locationName}?readMask=name,title,categories,storefrontAddress,phoneNumbers,regularHours,profile,websiteUri,metadata,attributes,serviceItems`
+    return this.fetch<GBPLocation>(url)
   }
 
   async listReviews(locationName: string): Promise<GBPReview[]> {

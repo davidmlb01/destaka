@@ -102,6 +102,15 @@ export const gbpAudit = inngest.createFunction(
           ? location.name
           : `${accountName}/${location.name}`
 
+        // Enriquece location com attributes e serviceItems (nao disponiveis no list)
+        try {
+          const full = await gbp.getLocation(locationName)
+          if (full.attributes) location.attributes = full.attributes
+          if (full.serviceItems) location.serviceItems = full.serviceItems
+        } catch (err) {
+          console.warn('[gbp-audit] getLocation enrichment failed (non-blocking):', err instanceof Error ? err.message : err)
+        }
+
         // Busca reviews e mídias em paralelo
         const [reviews, media] = await Promise.allSettled([
           gbp.listReviews(locationName),
