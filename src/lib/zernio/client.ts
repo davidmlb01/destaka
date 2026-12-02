@@ -15,9 +15,11 @@ export async function getOrCreateProfile(orgId: string, orgName: string): Promis
     if (!data?.profile?._id) throw new Error('No profile ID in response')
     return data.profile._id
   } catch (err: unknown) {
-    // Only retry on 409 conflict (profile already exists)
+    // Profile ja existe: Zernio retorna 409 (.status) ou ZernioApiError (.error contains "already exists")
     const status = (err as { status?: number })?.status
-    if (status !== 409) throw err
+    const errMsg = (err as { error?: string })?.error ?? (err as Error)?.message ?? ''
+    const isConflict = status === 409 || errMsg.includes('already exists')
+    if (!isConflict) throw err
     const { data } = await zernio.profiles.listProfiles({
       query: { externalId: orgId },
     })
