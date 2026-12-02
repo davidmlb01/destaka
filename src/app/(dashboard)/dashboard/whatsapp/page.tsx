@@ -11,8 +11,6 @@ export default async function WhatsAppPage() {
 
   const connection = await getConnection(ctx.orgId)
 
-  const kapsoLink = `https://app.kapso.ai/phone-numbers/connect?ref=${ctx.orgId}`
-
   return (
     <div className="px-6 py-8 max-w-5xl">
       <div className="mb-8">
@@ -33,7 +31,6 @@ export default async function WhatsAppPage() {
 
       <WhatsAppContent
         connection={connection}
-        kapsoLink={kapsoLink}
         orgId={ctx.orgId}
       />
     </div>

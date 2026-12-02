@@ -5,7 +5,6 @@ import type { WhatsAppConnection } from '@/lib/wa-reviews/db'
 
 interface Props {
   connection: WhatsAppConnection | null
-  kapsoLink: string
   orgId: string
 }
 
@@ -58,7 +57,27 @@ function CheckIcon() {
 }
 
 // Estado A: nao conectado (pending ou sem conexao)
-function NotConnectedState({ kapsoLink }: { kapsoLink: string }) {
+function NotConnectedState() {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleConnect() {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok && data.url) {
+        window.open(data.url, '_blank', 'noopener,noreferrer')
+      } else {
+        setError(data.error ?? 'Erro ao gerar link de conexão.')
+      }
+    } catch {
+      setError('Falha de conexão. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
+  }
   const benefits = [
     'Solicitações enviadas automaticamente após consultas',
     'Respostas de avaliação rastreadas em tempo real',
@@ -122,30 +141,36 @@ function NotConnectedState({ kapsoLink }: { kapsoLink: string }) {
 
         {/* CTA */}
         <div className="flex flex-col gap-3 w-full md:w-auto">
-          <a
-            href={kapsoLink}
-            target="_blank"
-            rel="noopener noreferrer"
+          {error && (
+            <div
+              className="rounded-xl px-4 py-3 text-sm"
+              style={{
+                background: 'rgba(239,68,68,0.1)',
+                border: '1px solid rgba(239,68,68,0.25)',
+                color: '#FCA5A5',
+                lineHeight: 1.5,
+              }}
+            >
+              {error}
+            </div>
+          )}
+          <button
+            onClick={handleConnect}
+            disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all"
             style={{
-              background: 'var(--accent)',
+              background: loading ? 'rgba(20,184,166,0.4)' : 'var(--accent)',
               color: '#ffffff',
               fontSize: 15,
               padding: '12px 24px',
               minHeight: 48,
-              textDecoration: 'none',
               border: 'none',
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.background = 'var(--accent-hover)'
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.background = 'var(--accent)'
+              cursor: loading ? 'wait' : 'pointer',
             }}
           >
             <WhatsAppIcon size={18} />
-            Conectar WhatsApp Business
-          </a>
+            {loading ? 'Gerando link...' : 'Conectar WhatsApp Business'}
+          </button>
           <p
             style={{ color: 'var(--text-tertiary)', fontSize: 13, lineHeight: 1.5 }}
           >
@@ -403,7 +428,19 @@ function ConnectedState({
 }
 
 // Estado C: shadow mode
-function ShadowState({ kapsoLink }: { kapsoLink: string }) {
+function ShadowState() {
+  const [loading, setLoading] = useState(false)
+
+  async function handleConnect() {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok && data.url) window.open(data.url, '_blank', 'noopener,noreferrer')
+    } catch { /* silencioso */ }
+    finally { setLoading(false) }
+  }
+
   return (
     <div
       className="rounded-xl p-6 md:p-8"
@@ -459,10 +496,9 @@ function ShadowState({ kapsoLink }: { kapsoLink: string }) {
         Para ativar o envio automático, complete a migração do seu número.
         O processo não interrompe o uso atual do WhatsApp.
       </p>
-      <a
-        href={kapsoLink}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        onClick={handleConnect}
+        disabled={loading}
         className="inline-flex items-center justify-center rounded-xl font-semibold transition-all"
         style={{
           background: '#FBBF24',
@@ -470,17 +506,30 @@ function ShadowState({ kapsoLink }: { kapsoLink: string }) {
           fontSize: 15,
           padding: '12px 24px',
           minHeight: 48,
-          textDecoration: 'none',
+          border: 'none',
+          cursor: loading ? 'wait' : 'pointer',
         }}
       >
-        Concluir migração
-      </a>
+        {loading ? 'Gerando link...' : 'Concluir migração'}
+      </button>
     </div>
   )
 }
 
 // Estado D: desconectado
-function DisconnectedState({ kapsoLink }: { kapsoLink: string }) {
+function DisconnectedState() {
+  const [loading, setLoading] = useState(false)
+
+  async function handleReconnect() {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok && data.url) window.open(data.url, '_blank', 'noopener,noreferrer')
+    } catch { /* silencioso */ }
+    finally { setLoading(false) }
+  }
+
   return (
     <div
       className="rounded-xl p-6 md:p-8"
@@ -529,27 +578,27 @@ function DisconnectedState({ kapsoLink }: { kapsoLink: string }) {
           </p>
         </div>
       </div>
-      <a
-        href={kapsoLink}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        onClick={handleReconnect}
+        disabled={loading}
         className="inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all"
         style={{
-          background: 'var(--accent)',
+          background: loading ? 'rgba(20,184,166,0.4)' : 'var(--accent)',
           color: '#ffffff',
           fontSize: 15,
           padding: '12px 24px',
           minHeight: 48,
-          textDecoration: 'none',
+          border: 'none',
+          cursor: loading ? 'wait' : 'pointer',
         }}
       >
-        Reconectar WhatsApp
-      </a>
+        {loading ? 'Gerando link...' : 'Reconectar WhatsApp'}
+      </button>
     </div>
   )
 }
 
-export function WhatsAppContent({ connection, kapsoLink, orgId }: Props) {
+export function WhatsAppContent({ connection, orgId }: Props) {
   const status = connection?.status ?? null
 
   if (status === 'active') {
@@ -557,13 +606,13 @@ export function WhatsAppContent({ connection, kapsoLink, orgId }: Props) {
   }
 
   if (status === 'shadow') {
-    return <ShadowState kapsoLink={kapsoLink} />
+    return <ShadowState />
   }
 
   if (status === 'disconnected') {
-    return <DisconnectedState kapsoLink={kapsoLink} />
+    return <DisconnectedState />
   }
 
   // null, 'pending', ou qualquer outro valor
-  return <NotConnectedState kapsoLink={kapsoLink} />
+  return <NotConnectedState />
 }
