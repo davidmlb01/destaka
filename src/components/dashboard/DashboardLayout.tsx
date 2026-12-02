@@ -12,6 +12,7 @@ const FREE_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', locked: false },
   { label: 'Avaliações', href: '/dashboard/reviews', locked: true },
   { label: 'Posts', href: '/dashboard/posts', locked: true },
+  { label: 'WhatsApp', href: '/dashboard/whatsapp', locked: true },
   { label: 'Otimizações', href: '/dashboard/optimizations', locked: true },
   { label: 'Concorrentes', href: '/dashboard/competitors', locked: true },
 ]
@@ -20,6 +21,7 @@ const PAID_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', locked: false },
   { label: 'Avaliações', href: '/dashboard/reviews', locked: false },
   { label: 'Posts', href: '/dashboard/posts', locked: false },
+  { label: 'WhatsApp', href: '/dashboard/whatsapp', locked: false },
   { label: 'Otimizações', href: '/dashboard/optimizations', locked: false },
   { label: 'Concorrentes', href: '/dashboard/competitors', locked: false },
   { label: 'Indicar', href: '/indicar', locked: false },
