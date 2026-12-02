@@ -144,6 +144,7 @@ export async function POST(request: NextRequest) {
     { name: 'destaka/reviews.sync.requested', data: {} },
     { name: 'destaka/gbp.optimize.requested', data: { organization_id: orgId } },
     { name: 'destaka/post.generate.requested', data: { organization_id: orgId } },
+    { name: 'destaka/onboarding.completed', data: { organization_id: orgId } },
   ]).catch(() => {})
 
   return NextResponse.json({ ok: true })
