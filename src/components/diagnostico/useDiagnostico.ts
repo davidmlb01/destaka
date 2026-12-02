@@ -87,13 +87,13 @@ export function useDiagnostico() {
     {
       revalidateOnFocus: false,
       dedupingInterval: 60000,
-      // Polling: revalida a cada 3s enquanto score ou mapa nao chegarem
+      // Polling: revalida a cada 3s enquanto score nao chegar (max 60s)
+      // Mapa é secundário, não bloqueia o polling
       // Para de fazer polling se a API retornou erro (401, 404)
       refreshInterval: (latestData) => {
-        if (!latestData) return 0 // erro ou sem dados: nao fazer polling
+        if (!latestData) return 0
         const hasScore = latestData?.score && (latestData.score.atual > 0 || (latestData.gaps ?? []).length > 0)
-        const hasMap = !!latestData?.mapa
-        if (!hasScore || !hasMap) return 3000
+        if (!hasScore) return 3000
         return 0
       },
     }
