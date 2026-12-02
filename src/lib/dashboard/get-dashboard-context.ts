@@ -41,7 +41,7 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
   // Checar ANTES do professional record (admin pode nao ter professional)
   const isVip = !!user.email && VIP_EMAILS.includes(user.email)
   let adminViewing = false
-  let orgId: string | null = null
+  let orgId = ''
 
   if (isVip) {
     const jar = await cookies()
