@@ -37,19 +37,12 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
 
   const db = admin()
 
-  const { data: professional } = await db
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!professional?.organization_id) redirect('/login')
-
-  let orgId = professional.organization_id
-  let adminViewing = false
-
   // Admin pode visualizar o dashboard de qualquer cliente via cookie
+  // Checar ANTES do professional record (admin pode nao ter professional)
   const isVip = !!user.email && VIP_EMAILS.includes(user.email)
+  let adminViewing = false
+  let orgId: string | null = null
+
   if (isVip) {
     const jar = await cookies()
     const viewOrg = jar.get('admin_view_org')?.value
@@ -57,6 +50,17 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
       orgId = viewOrg
       adminViewing = true
     }
+  }
+
+  if (!orgId) {
+    const { data: professional } = await db
+      .from('professionals')
+      .select('organization_id')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (!professional?.organization_id) redirect('/login')
+    orgId = professional.organization_id
   }
 
   const [{ data: org }, subscriber] = await Promise.all([
