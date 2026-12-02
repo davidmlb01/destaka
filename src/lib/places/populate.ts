@@ -131,11 +131,35 @@ async function persistProfileData(
     .from('gbp_profiles')
     .upsert(profilePayload, { onConflict: 'organization_id,location_id' })
 
-  // Atualiza gbp_location_id na organizacao
-  await db
+  // Salva place_id nas coordenadas do gbp_profiles (latitude/longitude)
+  // NAO sobrescreve gbp_location_id se já tem formato accounts/*/locations/*
+  // O gbp_location_id só é atualizado se estava vazio ou era um maps_url
+  const { data: currentOrg } = await db
     .from('organizations')
-    .update({ gbp_location_id: place.place_id })
+    .select('gbp_location_id')
     .eq('id', orgId)
+    .single()
+
+  const currentLocationId = currentOrg?.gbp_location_id ?? ''
+  const isValidGbpFormat = currentLocationId.startsWith('accounts/')
+  if (!isValidGbpFormat) {
+    await db
+      .from('organizations')
+      .update({ gbp_location_id: place.place_id })
+      .eq('id', orgId)
+  }
+
+  // Salva coordenadas no gbp_profiles para fallback do mapa
+  if (place.geometry?.location) {
+    await db
+      .from('gbp_profiles')
+      .update({
+        latitude: place.geometry.location.lat,
+        longitude: place.geometry.location.lng,
+      })
+      .eq('organization_id', orgId)
+      .eq('location_id', place.place_id)
+  }
 
   // Salva website na gmb_profiles (tabela legado, usada pelo score-calculator)
   if (place.website) {

@@ -86,6 +86,7 @@ export class GBPClient {
   private async fetch<T>(url: string, options?: RequestInit): Promise<T> {
     const res = await globalThis.fetch(url, {
       ...options,
+      signal: options?.signal ?? AbortSignal.timeout(8000),
       headers: {
         Authorization: `Bearer ${this.accessToken}`,
         'Content-Type': 'application/json',

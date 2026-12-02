@@ -207,8 +207,8 @@ export async function GET() {
         }
         metricas.source = 'api'
       }
-    } catch {
-      // API falhou, cai no fallback abaixo
+    } catch (e) {
+      console.error('[diagnostico] getPerformanceMetrics falhou:', e instanceof Error ? e.message : e)
     }
   }
 
@@ -279,8 +279,10 @@ export async function GET() {
     isSubscriber: await isActiveSubscriber(orgId),
   }
 
-  // Cache por 1 hora
-  await cacheSet(cacheKey, result, CACHE_TTL)
+  // Cache por 1 hora, mas NAO cachear estado "analyzing" (score ainda nao chegou)
+  if (!analyzing) {
+    await cacheSet(cacheKey, result, CACHE_TTL)
+  }
 
   return privateJson(result)
 }

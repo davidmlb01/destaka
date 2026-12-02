@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
 import { inngest } from '@/lib/inngest/client'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { cacheSet } from '@/lib/redis'
+import { cacheSet, cacheDel } from '@/lib/redis'
 import {
   REFERRAL_TRIGGER_INVOICE,
   PARTNER_COMMISSION_RATE,
@@ -171,8 +171,9 @@ export async function POST(request: NextRequest) {
         .update({ subscription_status: 'active' })
         .eq('id', organizationId)
 
-      // Invalida cache de subscription
+      // Invalida caches: subscription + diagnostico (para isSubscriber atualizar)
       await cacheSet(`sub:${organizationId}`, true, 300)
+      await cacheDel(`diag:${organizationId}`)
 
       // Dispara sequencia de email pos-contratacao (idempotente via event.id)
       await inngest.send({
