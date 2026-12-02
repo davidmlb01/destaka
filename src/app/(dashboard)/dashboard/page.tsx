@@ -18,7 +18,7 @@ export default async function DashboardPage({
   const params = await searchParams
   const checkoutStatus = params.checkout ?? null
 
-  if (!ctx.isSubscriber && checkoutStatus !== 'success') {
+  if (!ctx.adminViewing && !ctx.isSubscriber && checkoutStatus !== 'success') {
     redirect('/diagnostico')
   }
 
@@ -29,7 +29,7 @@ export default async function DashboardPage({
     .eq('id', ctx.orgId)
     .maybeSingle()
 
-  if (org?.lgpd_ai_consent !== true) {
+  if (!ctx.adminViewing && org?.lgpd_ai_consent !== true) {
     redirect('/onboarding')
   }
 

@@ -997,6 +997,7 @@ export default async function AdminPage() {
                       <th className="px-4 py-3 text-right" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Delta</th>
                       <th className="px-4 py-3 text-left" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)', whiteSpace: 'nowrap' }}>Último score</th>
                       <th className="px-4 py-3 text-center" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Ações</th>
+                      <th className="px-3 py-3 text-center" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Ver</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1113,6 +1114,23 @@ export default async function AdminPage() {
                           {/* Ações */}
                           <td className="px-4 py-3 text-center">
                             <RetriggerButton orgId={org.id} orgName={org.name} />
+                          </td>
+
+                          {/* Ver dashboard */}
+                          <td className="px-3 py-3 text-center">
+                            <a
+                              href={`/api/admin/view-as?org=${org.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+                              style={{ background: 'rgba(196,98,45,0.1)', color: '#C4622D', border: '1px solid rgba(196,98,45,0.2)' }}
+                              title={`Ver dashboard de ${org.name}`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                            </a>
                           </td>
                         </tr>
                       )

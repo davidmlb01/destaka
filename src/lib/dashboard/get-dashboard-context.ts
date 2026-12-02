@@ -2,11 +2,14 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { isActiveSubscriber } from '@/lib/subscription'
+import { cookies } from 'next/headers'
 import { cache } from 'react'
+
+const VIP_EMAILS = (process.env.VIP_BYPASS_EMAILS ?? '').split(',').filter(Boolean)
 
 /** Guard: redireciona nao-assinante para diagnostico. Usar nas pages do dashboard. */
 export function ensureSubscriber(ctx: DashboardContext) {
-  if (!ctx.isSubscriber) redirect('/diagnostico')
+  if (!ctx.isSubscriber && !ctx.adminViewing) redirect('/diagnostico')
 }
 
 export interface DashboardContext {
@@ -16,6 +19,7 @@ export interface DashboardContext {
   specialty: string | null
   isSubscriber: boolean
   zernioConnected: boolean
+  adminViewing?: boolean
 }
 
 function admin() {
@@ -41,7 +45,19 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
 
   if (!professional?.organization_id) redirect('/login')
 
-  const orgId = professional.organization_id
+  let orgId = professional.organization_id
+  let adminViewing = false
+
+  // Admin pode visualizar o dashboard de qualquer cliente via cookie
+  const isVip = !!user.email && VIP_EMAILS.includes(user.email)
+  if (isVip) {
+    const jar = await cookies()
+    const viewOrg = jar.get('admin_view_org')?.value
+    if (viewOrg) {
+      orgId = viewOrg
+      adminViewing = true
+    }
+  }
 
   const [{ data: org }, subscriber] = await Promise.all([
     db.from('organizations').select('name, specialty, zernio_account_id').eq('id', orgId).maybeSingle(),
@@ -55,5 +71,6 @@ export const getDashboardContext = cache(async (): Promise<DashboardContext> => 
     specialty: (org?.specialty as string) ?? null,
     isSubscriber: subscriber,
     zernioConnected: !!(org?.zernio_account_id),
+    adminViewing,
   }
 })

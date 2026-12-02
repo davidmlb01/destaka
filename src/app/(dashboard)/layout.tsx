@@ -17,6 +17,21 @@ export default async function DashboardRootLayout({
       isSubscriber={ctx.isSubscriber}
       specialty={ctx.specialty}
     >
+      {ctx.adminViewing && (
+        <div
+          className="flex items-center justify-between px-4 py-2 text-sm"
+          style={{ background: 'rgba(196,98,45,0.15)', borderBottom: '1px solid rgba(196,98,45,0.3)', color: '#C4622D' }}
+        >
+          <span className="font-medium">Visualizando como: {ctx.profileName}</span>
+          <a
+            href="/api/admin/view-as?clear=1"
+            className="font-semibold underline"
+            style={{ color: '#C4622D' }}
+          >
+            Voltar ao admin
+          </a>
+        </div>
+      )}
       {children}
     </DashboardLayout>
   )
