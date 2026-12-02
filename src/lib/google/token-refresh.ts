@@ -62,13 +62,12 @@ export async function getValidTokenForOrg(
   const data = await refreshRes.json() as { access_token?: string }
   if (!data.access_token) return null
 
-  // Optimistic concurrency: so atualiza se o token no banco nao mudou
-  // (evita race condition com outro processo que ja fez refresh)
+  // Persiste novo token (upsert por organization_id que é unique)
+  // O ultimo refresh ganha, o que é seguro pois o token mais recente é sempre valido
   const { error: updateError } = await db
     .from('google_tokens')
-    .update({ access_token: encrypt(data.access_token) })
+    .update({ access_token: encrypt(data.access_token), updated_at: new Date().toISOString() })
     .eq('organization_id', orgId)
-    .eq('access_token', tokenRow.access_token)
 
   if (updateError) {
     console.error(`[token-refresh] Falha ao salvar token para org ${orgId}:`, updateError.message)

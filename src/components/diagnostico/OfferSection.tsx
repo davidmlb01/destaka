@@ -1,7 +1,7 @@
 'use client'
 
-import { trackBeginCheckout } from '@/lib/tracking/events'
 import { getVocab } from '@/lib/vertical-vocab'
+import { useCheckout } from './useCheckout'
 
 interface OfferSectionProps {
   score: number
@@ -25,6 +25,8 @@ function getCtaText(score: number): string {
 }
 
 export default function OfferSection({ score, specialty, isSubscriber }: OfferSectionProps) {
+  const { startCheckout, loading, error, clearError } = useCheckout({ isSubscriber })
+
   return (
     <section
       style={{
@@ -91,23 +93,19 @@ export default function OfferSection({ score, specialty, isSubscriber }: OfferSe
       </p>
 
       {/* CTA */}
+      {error && (
+        <div
+          onClick={clearError}
+          className="rounded-xl px-4 py-3 mb-4 text-sm text-center cursor-pointer"
+          style={{ background: 'rgba(248,113,113,0.1)', color: '#F87171', border: '1px solid rgba(248,113,113,0.2)' }}
+        >
+          {error}. Toque para fechar.
+        </div>
+      )}
       <button
-        onClick={() => {
-          if (isSubscriber) {
-            window.location.href = '/onboarding?checkout=success'
-            return
-          }
-          trackBeginCheckout()
-          fetch('/api/stripe/checkout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: '{}',
-          })
-            .then(r => r.json())
-            .then(d => { if (d.url) window.location.href = d.url; else alert('Erro ao iniciar pagamento. Tente novamente.') })
-            .catch(() => alert('Erro de conexão. Verifique sua internet e tente novamente.'))
-        }}
-        className="block w-full text-center font-semibold cursor-pointer"
+        onClick={startCheckout}
+        disabled={loading}
+        className="block w-full text-center font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         style={{
           padding: '16px 32px',
           borderRadius: 14,
@@ -118,10 +116,10 @@ export default function OfferSection({ score, specialty, isSubscriber }: OfferSe
           transition: 'transform 150ms, box-shadow 150ms',
           boxShadow: '0 4px 24px rgba(20,184,166,0.3)',
         }}
-        onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 32px rgba(20,184,166,0.4)' }}
+        onMouseEnter={e => { if (!loading) { e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 32px rgba(20,184,166,0.4)' } }}
         onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 24px rgba(20,184,166,0.3)' }}
       >
-        {isSubscriber ? 'Completar meu cadastro' : getCtaText(score)}
+        {loading ? 'Preparando pagamento...' : isSubscriber ? 'Completar meu cadastro' : getCtaText(score)}
       </button>
 
       {!isSubscriber && (

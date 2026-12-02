@@ -28,6 +28,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: `${origin}/onboarding?checkout=success` })
   }
 
+  if (!user.email) {
+    return NextResponse.json({ error: 'Email não encontrado na conta' }, { status: 400 })
+  }
+
   const admin = createServiceClient()
   const stripe = getStripe()
 
@@ -40,16 +44,21 @@ export async function POST(request: NextRequest) {
 
   // Buscar customer existente no Stripe por email, ou criar novo
   let customerId: string | null = null
-  const existingCustomers = await stripe.customers.list({ email: user.email!, limit: 1 })
-  if (existingCustomers.data.length > 0) {
-    customerId = existingCustomers.data[0].id
-  } else {
-    const customer = await stripe.customers.create({
-      email: user.email!,
-      name: (org as Record<string, unknown>)?.name as string ?? user.email!,
-      metadata: { organization_id: orgId },
-    })
-    customerId = customer.id
+  try {
+    const existingCustomers = await stripe.customers.list({ email: user.email, limit: 1 })
+    if (existingCustomers.data.length > 0) {
+      customerId = existingCustomers.data[0].id
+    } else {
+      const customer = await stripe.customers.create({
+        email: user.email,
+        name: (org as Record<string, unknown>)?.name as string ?? user.email,
+        metadata: { organization_id: orgId },
+      })
+      customerId = customer.id
+    }
+  } catch (e) {
+    console.error('[stripe/checkout] Erro ao buscar/criar customer:', e instanceof Error ? e.message : e)
+    return NextResponse.json({ error: 'Erro ao preparar pagamento. Tente novamente.' }, { status: 502 })
   }
 
   // --- Referral: verificar cookie de indicacao ---
@@ -130,7 +139,11 @@ export async function POST(request: NextRequest) {
     checkoutParams.allow_promotion_codes = true
   }
 
-  const session = await stripe.checkout.sessions.create(checkoutParams)
-
-  return NextResponse.json({ url: session.url })
+  try {
+    const session = await stripe.checkout.sessions.create(checkoutParams)
+    return NextResponse.json({ url: session.url })
+  } catch (e) {
+    console.error('[stripe/checkout] Erro ao criar sessão:', e instanceof Error ? e.message : e)
+    return NextResponse.json({ error: 'Erro ao iniciar pagamento. Tente novamente.' }, { status: 502 })
+  }
 }

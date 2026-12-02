@@ -1,7 +1,7 @@
 'use client'
 
-import { trackBeginCheckout } from '@/lib/tracking/events'
 import { useEffect, useState } from 'react'
+import { useCheckout } from './useCheckout'
 
 interface StickyCTAProps {
   score: number
@@ -17,6 +17,7 @@ function getCtaText(score: number): string {
 
 export default function StickyCTA({ score, isSubscriber }: StickyCTAProps) {
   const [visible, setVisible] = useState(false)
+  const { startCheckout, loading } = useCheckout({ isSubscriber })
 
   useEffect(() => {
     const onScroll = () => setVisible(window.scrollY > 600)
@@ -26,10 +27,7 @@ export default function StickyCTA({ score, isSubscriber }: StickyCTAProps) {
 
   return (
     <>
-      {/* Spacer mobile */}
       <div className="h-20 md:hidden" />
-
-      {/* CTA fixo mobile */}
       <div
         className="fixed bottom-0 left-0 right-0 md:hidden"
         style={{
@@ -47,22 +45,9 @@ export default function StickyCTA({ score, isSubscriber }: StickyCTAProps) {
             {isSubscriber ? 'Falta pouco!' : 'Menos de R$7/dia'}
           </span>
           <button
-            onClick={() => {
-              if (isSubscriber) {
-                window.location.href = '/onboarding?checkout=success'
-                return
-              }
-              trackBeginCheckout()
-              fetch('/api/stripe/checkout', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: '{}',
-              })
-                .then(r => r.json())
-                .then(d => { if (d.url) window.location.href = d.url; else alert('Erro ao iniciar pagamento. Tente novamente.') })
-                .catch(() => alert('Erro de conexão. Verifique sua internet e tente novamente.'))
-            }}
-            className="font-semibold cursor-pointer"
+            onClick={startCheckout}
+            disabled={loading}
+            className="font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             style={{
               padding: '12px 24px',
               borderRadius: 10,
@@ -73,7 +58,7 @@ export default function StickyCTA({ score, isSubscriber }: StickyCTAProps) {
               whiteSpace: 'nowrap',
             }}
           >
-            {isSubscriber ? 'Completar cadastro' : getCtaText(score)}
+            {loading ? 'Aguarde...' : isSubscriber ? 'Completar cadastro' : getCtaText(score)}
           </button>
         </div>
       </div>

@@ -118,12 +118,12 @@ export async function GET(request: NextRequest) {
             { name: 'destaka/geo.collect.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/keywords.snapshot.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/performance.collect.requested', data: { organization_id: existingProfessional.organization_id } },
-          ]).catch(() => {})
+          ]).catch((e) => console.error('[callback] Inngest send falhou (existing user):', e instanceof Error ? e.message : e))
         } else {
           console.log(`[callback] provider_token ausente para org ${existingProfessional.organization_id}. Token nao atualizado.`)
         }
 
-        populateFromPlaces(existingProfessional.organization_id).catch(() => {})
+        populateFromPlaces(existingProfessional.organization_id).catch((e) => console.error('[callback] populateFromPlaces falhou (existing):', e instanceof Error ? e.message : e))
 
         // Verifica se onboarding foi completado
         const { data: orgCheck } = await admin
@@ -165,6 +165,9 @@ export async function GET(request: NextRequest) {
       }
 
       const orgName = locationName || user.user_metadata?.full_name || user.email || 'Meu Negocio'
+      if (!locationName) {
+        console.warn(`[callback] GBP API nao retornou nome do negocio para ${user.email}. Usando fallback: "${orgName}"`)
+      }
       const specialty = locationCategory ? detectSegment(locationCategory) : 'negócio local'
 
       // Captura UTMs do cookie (server-side via proxy, fallback client-side)
@@ -178,25 +181,42 @@ export async function GET(request: NextRequest) {
       const referrerCookie = request.cookies.get('destaka_referrer')?.value
       const referrer = referrerCookie ?? null
 
-      const { data: org, error: orgError } = await admin
-        .from('organizations')
-        .insert({
-          name: orgName,
-          specialty,
-          phone: locationPhone || '',
-          tone: 'proximo',
-          automation_preference: 'automatico',
-          utm_source: utmData.utm_source ?? null,
-          utm_medium: utmData.utm_medium ?? null,
-          utm_campaign: utmData.utm_campaign ?? null,
-          referrer,
-        })
-        .select()
-        .single()
+      // Checar se ja existe org orfã criada em tentativa anterior (previne duplicatas)
+      const { data: orphanProf } = await admin
+        .from('professionals')
+        .select('organization_id')
+        .eq('user_id', user.id)
+        .not('organization_id', 'is', null)
+        .maybeSingle()
 
-      if (orgError) {
-        console.error('[callback] Falha ao criar organização:', orgError.message)
-        return NextResponse.redirect(`${origin}/login?error=org_creation_failed`)
+      let org: { id: string }
+
+      if (orphanProf?.organization_id) {
+        // Org ja existe de tentativa anterior, reutilizar
+        org = { id: orphanProf.organization_id }
+        console.log(`[callback] Reutilizando org existente ${org.id} para user ${user.email}`)
+      } else {
+        const { data: newOrg, error: orgError } = await admin
+          .from('organizations')
+          .insert({
+            name: orgName,
+            specialty,
+            phone: locationPhone || '',
+            tone: 'proximo',
+            automation_preference: 'automatico',
+            utm_source: utmData.utm_source ?? null,
+            utm_medium: utmData.utm_medium ?? null,
+            utm_campaign: utmData.utm_campaign ?? null,
+            referrer,
+          })
+          .select()
+          .single()
+
+        if (orgError) {
+          console.error('[callback] Falha ao criar organização:', orgError.message)
+          return NextResponse.redirect(`${origin}/login?error=org_creation_failed`)
+        }
+        org = newOrg
       }
 
       if (existingProfessional) {
@@ -257,9 +277,9 @@ export async function GET(request: NextRequest) {
       // evitando duplicacao. O audit cascateia para score.calculate ao finalizar.
       inngest.send([
         { name: 'destaka/gbp.audit.requested', data: { organization_id: org.id } },
-      ]).catch(() => {})
+      ]).catch((e) => console.error('[callback] Inngest send falhou (new user):', e instanceof Error ? e.message : e))
 
-      populateFromPlaces(org.id).catch(() => {})
+      populateFromPlaces(org.id).catch((e) => console.error('[callback] populateFromPlaces falhou (new):', e instanceof Error ? e.message : e))
 
       // Novo usuario: direto pro diagnostico
       // Zernio connect movido para banner na dashboard

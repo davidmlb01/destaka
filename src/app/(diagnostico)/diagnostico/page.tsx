@@ -12,7 +12,7 @@ import { detectSegment } from '@/lib/gmb/segment'
 import { getVocab } from '@/lib/vertical-vocab'
 import { Logo } from '@/components/ui/Logo'
 import type { DiagGap } from '@/components/diagnostico/useDiagnostico'
-import { trackBeginCheckout } from '@/lib/tracking/events'
+import { useCheckout } from '@/components/diagnostico/useCheckout'
 
 const DiagMapContent = dynamic(() => import('@/components/diagnostico/DiagMapContent'), { ssr: false })
 
@@ -81,6 +81,7 @@ function getVerticalLabel(categoria: string): string | undefined {
 
 export default function DiagnosticoPage() {
   const { data, isLoading, error } = useDiagnostico()
+  const checkout = useCheckout({ isSubscriber: data?.isSubscriber })
   const [shareHash, setShareHash] = useState<string | null>(null)
 
   useEffect(() => {
@@ -266,23 +267,14 @@ export default function DiagnosticoPage() {
             </p>
 
             <button
-              onClick={() => {
-                if (data.isSubscriber) {
-                  window.location.href = '/onboarding?checkout=success'
-                  return
-                }
-                trackBeginCheckout()
-                fetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-                  .then(r => r.json())
-                  .then(d => { if (d.url) window.location.href = d.url; else alert('Erro ao iniciar pagamento. Tente novamente.') })
-                  .catch(() => alert('Erro de conexão. Verifique sua internet e tente novamente.'))
-              }}
-              className="inline-block font-semibold cursor-pointer"
+              onClick={checkout.startCheckout}
+              disabled={checkout.loading}
+              className="inline-block font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               style={{ padding: '16px 48px', borderRadius: 14, background: 'var(--accent)', color: '#fff', fontSize: 16, border: 'none', boxShadow: '0 4px 24px rgba(20,184,166,0.3)', transition: 'transform 150ms, box-shadow 150ms' }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 32px rgba(20,184,166,0.4)' }}
+              onMouseEnter={e => { if (!checkout.loading) { e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 6px 32px rgba(20,184,166,0.4)' } }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 24px rgba(20,184,166,0.3)' }}
             >
-              {data.isSubscriber ? 'Completar meu cadastro' : getCtaText(score)}
+              {checkout.loading ? 'Preparando pagamento...' : data.isSubscriber ? 'Completar meu cadastro' : getCtaText(score)}
             </button>
           </section>
         )}
