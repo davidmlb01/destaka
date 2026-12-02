@@ -99,7 +99,7 @@ export default function OfferSection({ score, specialty, isSubscriber }: OfferSe
           className="rounded-xl px-4 py-3 mb-4 text-sm text-center cursor-pointer"
           style={{ background: 'rgba(248,113,113,0.1)', color: '#F87171', border: '1px solid rgba(248,113,113,0.2)' }}
         >
-          {error}. Toque para fechar.
+          {error} Toque para fechar.
         </div>
       )}
       <button
