@@ -97,6 +97,7 @@ export function CompetitorsContent({ specialty }: { specialty?: string | null })
     isLoading,
     discovering,
     msg,
+    msgType,
     handleDiscover,
   } = useCompetitors()
 
@@ -151,9 +152,12 @@ export function CompetitorsContent({ specialty }: { specialty?: string | null })
       {msg && (
         <div
           className="rounded-xl px-4 py-3 mb-4"
-          style={{ background: 'var(--success-bg)', border: '1px solid var(--success-border)' }}
+          style={{
+            background: msgType === 'error' ? 'var(--error-bg)' : 'var(--success-bg)',
+            border: `1px solid ${msgType === 'error' ? 'var(--error-border)' : 'var(--success-border)'}`,
+          }}
         >
-          <p className="text-sm" style={{ color: 'var(--success)' }}>{msg}</p>
+          <p className="text-sm" style={{ color: msgType === 'error' ? 'var(--error)' : 'var(--success)' }}>{msg}</p>
         </div>
       )}
 

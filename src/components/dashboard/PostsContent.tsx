@@ -268,7 +268,10 @@ export function PostsContent() {
                       </button>
                     )}
                     <button
-                      onClick={() => handleDiscard(post.id)}
+                      onClick={() => {
+                        if (!window.confirm('Tem certeza que deseja descartar este post?')) return
+                        handleDiscard(post.id)
+                      }}
                       disabled={isBusy}
                       className="px-4 py-2.5 rounded-xl text-xs font-medium transition-all active:scale-[0.97]"
                       style={{ cursor: isBusy ? 'wait' : 'pointer', background: 'rgba(255,255,255,0.05)', color: isDeleting ? 'var(--error)' : 'var(--text-tertiary)' }}

@@ -155,7 +155,6 @@ export function OptimizationsPage({
     try {
       const additionalCategories = Array.from(selectedCategories).map(idx => ({
         displayName: catSuggestions[idx].category,
-        name: catSuggestions[idx].category,
       }))
       const res = await fetch('/api/gbp/optimize/apply', {
         method: 'POST',
@@ -212,7 +211,7 @@ export function OptimizationsPage({
     } catch {
       setSvcStatus('error')
     }
-  }, [editedServices, svcOptimizations])
+  }, [editedServices, editedServiceDescs, svcOptimizations])
 
   /* ─── Select variant ─── */
   function handleSelectVariant(idx: number) {

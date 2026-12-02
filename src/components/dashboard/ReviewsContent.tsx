@@ -181,10 +181,12 @@ export function ReviewsContent() {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}
+          onClick={closeModal}
         >
           <div
             className="w-full max-w-lg rounded-2xl p-6"
             style={{ background: 'var(--modal-bg)', border: '1px solid var(--border-card)' }}
+            onClick={e => e.stopPropagation()}
           >
             {/* Header modal */}
             <div className="flex items-start justify-between gap-3 mb-4">
@@ -394,7 +396,10 @@ function ReviewCard({ review, openReplyModal, ignoreReview }: ReviewCardProps) {
             Editar
           </button>
           <button
-            onClick={() => ignoreReview(review.id)}
+            onClick={() => {
+              if (!window.confirm('Tem certeza que deseja ignorar esta avaliação?')) return
+              ignoreReview(review.id)
+            }}
             className="px-3 py-1.5 rounded-lg text-xs font-medium"
             style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--text-tertiary)' }}
           >

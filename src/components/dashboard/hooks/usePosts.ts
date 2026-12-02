@@ -40,8 +40,8 @@ export function usePosts() {
         toast.error(error)
         return
       }
-      toast.success('Post gerado com sucesso!')
-      await mutate()
+      toast.success('Post sendo gerado. Aparece em alguns segundos.')
+      setTimeout(() => mutate(), 5000)
     } finally {
       setGenerating(false)
     }
@@ -59,10 +59,10 @@ export function usePosts() {
         toast.error(error)
         return
       }
-      if ((result?.status === 'scheduled' || result?.status === 'approved') && result.label) {
+      if (result?.label) {
         toast.success(`Post agendado para ${result.label}`)
       } else {
-        toast.success('Post publicado no Google!')
+        toast.success('Post agendado com sucesso!')
       }
       setJustPublishedId(postId)
       await mutate()
@@ -91,10 +91,11 @@ export function usePosts() {
     if (!data || mode === data.autoPostMode) return
     setSavingMode(true)
     try {
+      const apiMode = mode === 'automatic' ? 'automatico' : 'manual'
       const { error } = await apiFetch('/api/posts/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autoPostMode: mode }),
+        body: JSON.stringify({ mode: apiMode }),
       })
       if (error) {
         toast.error(error)

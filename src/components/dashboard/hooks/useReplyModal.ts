@@ -55,6 +55,7 @@ export function useReplyModal(onSuccess: () => void) {
     })
 
     if (res.ok) {
+      toast.success('Resposta publicada com sucesso!')
       setModal(null)
       onSuccess()
     } else {

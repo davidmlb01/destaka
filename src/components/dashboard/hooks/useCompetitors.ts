@@ -17,31 +17,28 @@ interface CompetitorsData {
 }
 
 export function useCompetitors() {
-  const { data, error, isLoading, mutate } = useSWR<CompetitorsData>('/api/competitors', fetcher)
+  const { data, error, isLoading } = useSWR<CompetitorsData>('/api/competitors', fetcher)
   const [discovering, setDiscovering] = useState(false)
   const [msg, setMsg] = useState('')
+  const [msgType, setMsgType] = useState<'success' | 'error'>('success')
 
   async function handleDiscover() {
     setDiscovering(true)
     setMsg('')
-    const { data: json, error } = await apiFetch<{ discovered: number; errors: string[] }>(
-      '/api/competitors',
+    const { data: json, error } = await apiFetch<{ status: string }>(
+      '/api/competitors/discover',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ benchmark: true }),
       },
     )
     if (error || !json) {
       setMsg(error ?? 'Erro ao buscar concorrentes. Tente novamente.')
+      setMsgType('error')
       setDiscovering(false)
       return
     }
-    const n = json.discovered
-    setMsg(
-      `${n} ${n === 1 ? 'concorrente encontrado' : 'concorrentes encontrados'}${json.errors.length ? ` (${json.errors.length} ${json.errors.length === 1 ? 'erro' : 'erros'})` : ''}.`,
-    )
-    await mutate()
+    setMsg('Buscando concorrentes... Os resultados aparecem em alguns minutos.')
+    setMsgType('success')
     setDiscovering(false)
   }
 
@@ -51,6 +48,7 @@ export function useCompetitors() {
     isLoading,
     discovering,
     msg,
+    msgType,
     handleDiscover,
   }
 }

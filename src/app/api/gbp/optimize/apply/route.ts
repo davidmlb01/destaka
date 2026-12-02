@@ -7,7 +7,7 @@ import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { getValidGmbToken } from '@/lib/gmb/auth'
 import { z } from 'zod'
 
-const CategorySchema = z.object({ displayName: z.string(), name: z.string() })
+const CategorySchema = z.object({ displayName: z.string(), name: z.string().optional() })
 
 const ApplyPayloadSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('description'), value: z.string().min(1).max(750) }),
