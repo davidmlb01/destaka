@@ -61,7 +61,8 @@ export async function GET(req: NextRequest) {
           { name: 'destaka/gbp.audit.requested', data: { organization_id: org.id } },
           { name: 'destaka/score.calculate.requested', data: { organization_id: org.id } },
           { name: 'destaka/post.generate.requested', data: { organization_id: org.id } },
-          { name: 'destaka/reviews.monitor.requested', data: { organization_id: org.id } },
+          { name: 'destaka/reviews.sync.requested', data: { organization_id: org.id } },
+          { name: 'destaka/competitors.discover.requested', data: { organization_id: org.id } },
         ]).catch(() => {})
       }
     }

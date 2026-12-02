@@ -119,6 +119,9 @@ export async function GET(request: NextRequest) {
             { name: 'destaka/geo.collect.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/keywords.snapshot.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/performance.collect.requested', data: { organization_id: existingProfessional.organization_id } },
+            { name: 'destaka/post.generate.requested', data: { organization_id: existingProfessional.organization_id } },
+            { name: 'destaka/competitors.discover.requested', data: { organization_id: existingProfessional.organization_id } },
+            { name: 'destaka/reviews.sync.requested', data: { organization_id: existingProfessional.organization_id } },
           ]).catch((e) => console.error('[callback] Inngest send falhou (existing user):', e instanceof Error ? e.message : e))
         } else {
           console.log(`[callback] provider_token ausente para org ${existingProfessional.organization_id}. Token nao atualizado.`)
