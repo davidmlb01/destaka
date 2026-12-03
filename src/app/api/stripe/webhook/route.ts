@@ -214,6 +214,13 @@ export async function POST(request: NextRequest) {
             const referredUserId = members?.[0]?.user_id
 
             if (referredUserId) {
+              // Garantir que public.users existe (FK de referrals)
+              await admin.from('users').upsert({
+                id: referredUserId,
+                email: customerEmail ?? '',
+                name: customerEmail ?? '',
+              }, { onConflict: 'id', ignoreDuplicates: true })
+
               // Buscar stripe_subscription_id da session
               const stripeSubId = typeof session.subscription === 'string'
                 ? session.subscription

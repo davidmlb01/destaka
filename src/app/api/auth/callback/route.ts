@@ -92,6 +92,14 @@ export async function GET(request: NextRequest) {
       const user = session.user
       const admin = createServiceClient()
 
+      // Garante que public.users existe (trigger padrao do Supabase pode falhar)
+      await admin.from('users').upsert({
+        id: user.id,
+        email: user.email ?? '',
+        name: user.user_metadata?.full_name ?? user.email ?? '',
+        avatar_url: user.user_metadata?.avatar_url ?? null,
+      }, { onConflict: 'id', ignoreDuplicates: true })
+
       // Verifica se usuario ja existe
       const { data: existingProfessional } = await supabase
         .from('professionals')
@@ -194,6 +202,10 @@ export async function GET(request: NextRequest) {
       const referrerCookie = request.cookies.get('destaka_referrer')?.value
       const referrer = referrerCookie ?? null
 
+      // Captura codigo de indicacao (cookie destaka_ref setado pelo proxy)
+      const refCodeCookie = request.cookies.get('destaka_ref')?.value
+      const referredByCode = refCodeCookie?.trim().toUpperCase() ?? null
+
       // Checar se ja existe org orfã criada em tentativa anterior (previne duplicatas)
       const { data: orphanProf } = await admin
         .from('professionals')
@@ -221,6 +233,7 @@ export async function GET(request: NextRequest) {
             utm_medium: utmData.utm_medium ?? null,
             utm_campaign: utmData.utm_campaign ?? null,
             referrer,
+            referred_by_code: referredByCode,
           })
           .select()
           .single()

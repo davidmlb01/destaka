@@ -61,17 +61,33 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Erro ao preparar pagamento. Tente novamente.' }, { status: 502 })
   }
 
-  // --- Referral: verificar cookie de indicacao ---
+  // --- Referral: verificar cookie de indicacao (com fallback para org) ---
   let referralCode: string | null = null
   let referralCouponId: string | null = null
 
-  const refCookie = request.cookies.get(REFERRAL_COOKIE_NAME)
-  if (refCookie?.value) {
+  // Fonte 1: cookie destaka_ref (setado pelo proxy em ?ref=CODE)
+  let refValue = request.cookies.get(REFERRAL_COOKIE_NAME)?.value ?? null
+
+  // Fonte 2: fallback para referred_by_code salvo na org (sobrevive ao cookie)
+  if (!refValue) {
+    const { data: orgRef } = await admin
+      .from('organizations')
+      .select('referred_by_code')
+      .eq('id', orgId)
+      .maybeSingle()
+
+    if (orgRef?.referred_by_code) {
+      refValue = orgRef.referred_by_code
+      console.log(`[referral] Cookie ausente, usando referred_by_code da org: ${refValue}`)
+    }
+  }
+
+  if (refValue) {
     try {
       const { data: codeRecord } = await admin
         .from('referral_codes')
         .select('code, owner_type, owner_user_id, stripe_coupon_id')
-        .eq('code', refCookie.value)
+        .eq('code', refValue)
         .eq('active', true)
         .maybeSingle()
 
@@ -89,7 +105,7 @@ export async function POST(request: NextRequest) {
           console.log(`[referral] Codigo valido: ${referralCode}, cupom=${referralCouponId ?? 'nenhum'}`)
         }
       } else {
-        console.log(`[referral] Codigo do cookie nao encontrado ou inativo: ${refCookie.value}`)
+        console.log(`[referral] Codigo nao encontrado ou inativo: ${refValue}`)
       }
     } catch (refErr) {
       console.error('[referral] Erro ao verificar codigo de indicacao:', refErr)
