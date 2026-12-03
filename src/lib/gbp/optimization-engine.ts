@@ -163,7 +163,7 @@ Retorne APENAS o JSON, sem texto adicional.`
   const systemPrompt = `Você é ${ctx.systemPromptRole}. Responda em português brasileiro. Retorne apenas JSON válido.`
 
   try {
-    const raw = await generateContent(prompt, systemPrompt)
+    const raw = await generateContent(prompt, systemPrompt, 2048)
     const jsonMatch = raw.match(/\{[\s\S]*\}/)
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]) as Omit<OptimizationReport, 'generated_at'>
@@ -191,8 +191,8 @@ Retorne APENAS o JSON, sem texto adicional.`
         priority_order: parsed.priority_order ?? [],
       }
     }
-  } catch {
-    // fallback abaixo
+  } catch (err) {
+    console.error('[optimization-engine] LLM falhou, usando fallback:', err instanceof Error ? err.message : err)
   }
 
   return getFallbackReport(specialty, city, currentDescription, missingFromCompetitors, ctx)

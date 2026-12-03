@@ -12,12 +12,12 @@ function getClient(): Anthropic {
   return _client
 }
 
-export async function generateContent(prompt: string, systemPrompt: string): Promise<string> {
+export async function generateContent(prompt: string, systemPrompt: string, maxTokens = 512): Promise<string> {
   const client = getClient()
   try {
     const response = await client.messages.create({
       model: MODEL,
-      max_tokens: 512,
+      max_tokens: maxTokens,
       system: systemPrompt,
       messages: [{ role: 'user', content: prompt }],
     })
