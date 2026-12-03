@@ -1027,7 +1027,7 @@ export default async function AdminPage() {
           {/* Secao 5: Clientes */}
           <section id="clients" className="rounded-2xl overflow-hidden" style={{ background: 'var(--admin-bg-card)', backgroundImage: 'var(--admin-gradient-card)', border: '1px solid var(--admin-border-card)', boxShadow: 'var(--admin-shadow-md)' }} aria-labelledby="clients-heading">
             <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--admin-border-subtle)' }}>
-              <h2 id="clients-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Organizações ({orgs.length})</h2>
+              <h2 id="clients-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Clientes ({payingOrgs.length})</h2>
               <div className="flex gap-2 text-xs flex-wrap">
                 <span style={{ color: 'var(--admin-success)' }} className="font-semibold">{payingOrgs.length} pagantes</span>
                 <span style={{ color: 'var(--admin-text-muted)' }}>|</span>
@@ -1063,7 +1063,7 @@ export default async function AdminPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {orgs.map((org, i) => {
+                    {payingOrgs.map((org, i) => {
                       const scoreArr = scoresByOrg[org.id]
                       const current = scoreArr?.[0]
                       const previous = scoreArr?.[1]
