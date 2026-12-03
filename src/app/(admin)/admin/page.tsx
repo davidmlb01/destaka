@@ -257,7 +257,7 @@ async function getAdminData() {
   const leadToPayingRate = safeAllLeads.length > 0 ? Math.round((payingCount / safeAllLeads.length) * 100) : 0
 
   // === GA4 traffic (graceful fallback) ===
-  const ga4PropertyId = (process.env.GA4_PROPERTY_ID ?? '').trim()
+  const ga4PropertyId = (process.env.GA4_PROPERTY_ID ?? '').replace(/\\n/g, '').trim()
   let ga4Data: Awaited<ReturnType<typeof getPageViews>> = null
   if (ga4PropertyId) {
     const now = new Date()
