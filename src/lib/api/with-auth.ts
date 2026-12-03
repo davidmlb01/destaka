@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
+import { cookies } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
+
+const VIP_EMAILS = (process.env.VIP_BYPASS_EMAILS ?? '').split(',').filter(Boolean)
 
 function adminClient() {
   return createAdminSupa(
@@ -27,8 +30,8 @@ interface AuthOrgError {
 type AuthOrgResult = AuthOrgSuccess | AuthOrgError
 
 /**
- * Valida autenticação e retorna user + orgId + supabase client.
- * Substitui o padrão repetido em 23+ rotas API.
+ * Valida autenticacao e retorna user + orgId + supabase client.
+ * Respeita admin_view_org cookie (admin vendo dashboard de cliente).
  */
 export async function getAuthOrg(): Promise<AuthOrgResult> {
   const supabase = await createClient()
@@ -38,7 +41,17 @@ export async function getAuthOrg(): Promise<AuthOrgResult> {
     return { error: NextResponse.json({ error: 'Não autorizado' }, { status: 401 }) }
   }
 
-  // Admin client para bypass RLS na tabela professionals
+  // Admin view: se VIP e tem cookie admin_view_org, usar essa org
+  const isVip = !!user.email && VIP_EMAILS.includes(user.email)
+  if (isVip) {
+    const jar = await cookies()
+    const viewOrg = jar.get('admin_view_org')?.value
+    if (viewOrg) {
+      return { user, orgId: viewOrg, supabase }
+    }
+  }
+
+  // Usuario normal: buscar org via professional record
   const { data: professional } = await adminClient()
     .from('professionals')
     .select('organization_id')
