@@ -12,10 +12,11 @@ export async function GET() {
   const { orgId, supabase } = auth
 
   // Buscar perfil GBP e reviews para construir o profileData
-  const [{ data: gbpProfile }, { data: reviews }, { data: org }] = await Promise.all([
+  const [{ data: gbpProfile }, { data: reviews }, { data: org }, { data: latestPost }] = await Promise.all([
     supabase.from('gbp_profiles').select('*').eq('organization_id', orgId).maybeSingle(),
     supabase.from('reviews').select('id, rating, response_text').eq('organization_id', orgId),
     supabase.from('organizations').select('specialty').eq('id', orgId).maybeSingle(),
+    supabase.from('posts').select('published_at').eq('organization_id', orgId).eq('status', 'published').order('published_at', { ascending: false }).limit(1).maybeSingle(),
   ])
 
   if (!gbpProfile) {
@@ -36,7 +37,7 @@ export async function GET() {
     hasPhone: !!profile.phone,
     hasAddress: !!profile.address,
     hasHours: !!hours,
-    hasWebsite: true,
+    hasWebsite: !!(profile.website_uri || profile.website),
     hasCategory: categories.length > 0,
     hasLogoPhoto: photoCount >= 2,
     hasCoverPhoto: photoCount >= 1,
@@ -47,7 +48,7 @@ export async function GET() {
       ? reviewList.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / reviewList.length
       : 0,
     reviewsRepliedCount: repliedCount,
-    lastPostDaysAgo: null,
+    lastPostDaysAgo: latestPost?.published_at ? Math.floor((Date.now() - new Date(latestPost.published_at).getTime()) / (1000 * 60 * 60 * 24)) : null,
     servicesCount: services.length,
     servicesWithDescCount: services.length,
     attributesCount: attributes.length,

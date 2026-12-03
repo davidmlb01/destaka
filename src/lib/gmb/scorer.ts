@@ -72,7 +72,7 @@ export function calculateScore(profile: GmbProfileData, publicScan = false): Sco
   // Score bruto: soma direta de todas as categorias (incluindo 0 das indisponiveis)
   // Nao reescalar. Categorias indisponiveis ficam como "nao avaliado" na UI
   // mas o total reflete que falta informacao (incentiva o usuario a conectar)
-  const total = info.score + photos.score + reviews.score + posts.score + services.score + attributes.score
+  const total = Math.min(info.score + photos.score + reviews.score + posts.score + services.score + attributes.score, 100)
   return { total, categories: { info, photos, reviews, posts, services, attributes } }
 }
 

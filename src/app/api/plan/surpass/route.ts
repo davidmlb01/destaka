@@ -73,7 +73,7 @@ export async function POST() {
 
   // Buscar dados para gerar plano
   const [{ data: gbpProfile }, { data: reviews }, { data: score }] = await Promise.all([
-    supabase.from('gbp_profiles').select('id, description, categories, attributes, photo_count, hours, services').eq('organization_id', orgId).maybeSingle(),
+    supabase.from('gbp_profiles').select('id, description, categories, attributes, photo_count, hours, services, website_uri').eq('organization_id', orgId).maybeSingle(),
     supabase.from('reviews').select('id, rating, response_text').eq('organization_id', orgId),
     supabase.from('scores').select('total').eq('organization_id', orgId).order('snapshot_date', { ascending: false }).limit(1).maybeSingle(),
   ])
@@ -99,7 +99,7 @@ export async function POST() {
       ? reviewList.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / reviewList.length
       : 0,
     reviewResponseRate: reviewList.length > 0 ? repliedCount / reviewList.length : 0,
-    hasWebsite: true,
+    hasWebsite: !!gbpProfile?.website_uri,
     totalScore: (score?.total as number) ?? 0,
   }
 
