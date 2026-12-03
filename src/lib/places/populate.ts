@@ -107,9 +107,18 @@ async function persistProfileData(
     .filter(t => t !== 'point_of_interest' && t !== 'establishment')
     .slice(0, 5)
 
+  // Verificar se ja existe um gbp_profiles para esta org (evitar duplicata com location_id diferente)
+  const { data: existingProfile } = await db
+    .from('gbp_profiles')
+    .select('id, location_id')
+    .eq('organization_id', orgId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
   const profilePayload = {
     organization_id: orgId,
-    location_id: place.place_id,
+    location_id: existingProfile?.location_id ?? place.place_id,
     name: place.name,
     categories,
     attributes: [],
@@ -127,9 +136,18 @@ async function persistProfileData(
     audit_report: buildAuditReport(place),
   }
 
-  await db
-    .from('gbp_profiles')
-    .upsert(profilePayload, { onConflict: 'organization_id,location_id' })
+  if (existingProfile) {
+    // Atualizar row existente sem mudar location_id (evita duplicata)
+    const { location_id: _, organization_id: __, ...updateData } = profilePayload
+    await db
+      .from('gbp_profiles')
+      .update(updateData)
+      .eq('id', existingProfile.id)
+  } else {
+    await db
+      .from('gbp_profiles')
+      .upsert(profilePayload, { onConflict: 'organization_id,location_id' })
+  }
 
   // Salva place_id nas coordenadas do gbp_profiles (latitude/longitude)
   // NAO sobrescreve gbp_location_id se já tem formato accounts/*/locations/*
@@ -158,7 +176,7 @@ async function persistProfileData(
         longitude: place.geometry.location.lng,
       })
       .eq('organization_id', orgId)
-      .eq('location_id', place.place_id)
+      .eq('location_id', existingProfile?.location_id ?? place.place_id)
   }
 
   // Salva website na gmb_profiles (tabela legado, usada pelo score-calculator)

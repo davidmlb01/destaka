@@ -58,6 +58,7 @@ export async function generateOptimizations(params: {
   currentServices: string[]
   competitorCategories?: string[][]
   keywordOpportunities?: string[]
+  differentials?: string | null
 }): Promise<OptimizationReport> {
   const {
     auditReport, specialty, professionalName, city,
@@ -65,6 +66,7 @@ export async function generateOptimizations(params: {
     currentDescription, currentCategories, currentServices,
     competitorCategories = [],
     keywordOpportunities = [],
+    differentials,
   } = params
   const ctx = getEngineContext(specialty)
 
@@ -89,7 +91,7 @@ PERFIL ATUAL:
 - Cidade: ${city}${neighborhood ? `, bairro: ${neighborhood}` : ''}${fullAddress ? `\n- Endereço completo: ${fullAddress}` : ''}
 - Descrição atual: ${currentDescription ?? '(vazia)'}
 - Categorias atuais (${currentCategories.length}): ${currentCategories.join(', ') || '(nenhuma)'}
-- Serviços atuais (${currentServices.length}): ${currentServices.slice(0, 10).join(', ') || '(nenhum)'}
+- Serviços atuais (${currentServices.length}): ${currentServices.slice(0, 10).join(', ') || '(nenhum)'}${differentials ? `\n- Diferenciais do negocio: ${differentials}` : ''}
 
 GAPS DA AUDITORIA:
 ${criticalGaps.map((g: AuditGap) => `CRÍTICO: ${g.title} — ${g.action}`).join('\n')}

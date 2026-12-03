@@ -26,7 +26,7 @@ export const gbpOptimizer = inngest.createFunction(
       console.log(`[gbp-optimizer] Iniciando otimizacao para org ${orgId}`);
       // Busca org + perfil GBP + concorrentes
       const [{ data: org }, { data: profile }, { data: competitors }] = await Promise.all([
-        db.from('organizations').select('name, specialty').eq('id', orgId).single(),
+        db.from('organizations').select('name, specialty, services, differentials').eq('id', orgId).single(),
         db.from('gbp_profiles')
           .select('location_id, description, categories, services, address, audit_report')
           .eq('organization_id', orgId)
@@ -65,17 +65,17 @@ export const gbpOptimizer = inngest.createFunction(
 
       // Normaliza formato: score-calculator usa {issues}, audit-engine usa {gaps}
       const auditReport: AuditReport = {
-        location_name: '',
-        audited_at: (rawAudit.generated_at as string) ?? new Date().toISOString(),
+        location_name: (rawAudit.location_name as string) ?? '',
+        audited_at: (rawAudit.generated_at as string) ?? (rawAudit.audited_at as string) ?? new Date().toISOString(),
         summary: (rawAudit.summary as string) ?? '',
         gaps: ((rawAudit.gaps ?? rawAudit.issues) as AuditReport['gaps']) ?? [],
-        photo_count: 0,
-        avg_rating: 0,
-        review_count: 0,
-        has_description: true,
-        category_count: 0,
-        attribute_count: 0,
-        service_count: 0,
+        photo_count: (rawAudit.photo_count as number) ?? 0,
+        avg_rating: (rawAudit.avg_rating as number) ?? 0,
+        review_count: (rawAudit.review_count as number) ?? 0,
+        has_description: (rawAudit.has_description as boolean) ?? true,
+        category_count: (rawAudit.category_count as number) ?? 0,
+        attribute_count: (rawAudit.attribute_count as number) ?? 0,
+        service_count: (rawAudit.service_count as number) ?? 0,
       }
 
       const competitorCategories = (competitors ?? []).map(
@@ -101,6 +101,10 @@ export const gbpOptimizer = inngest.createFunction(
         return obj.freeFormServiceItem?.label?.displayName ?? obj.structuredServiceItem?.serviceTypeId ?? ''
       }).filter(Boolean) as string[]
 
+      // Servicos do onboarding complementam os do GBP
+      const onboardingServices = Array.isArray(org.services) ? (org.services as string[]) : []
+      const allServices = [...new Set([...currentServices, ...onboardingServices])].filter(Boolean)
+
       let report: Awaited<ReturnType<typeof generateOptimizations>>
       try {
         report = await generateOptimizations({
@@ -112,9 +116,10 @@ export const gbpOptimizer = inngest.createFunction(
         fullAddress,
         currentDescription: profile.description ?? null,
         currentCategories: profile.categories ?? [],
-        currentServices,
+        currentServices: allServices,
         competitorCategories,
         keywordOpportunities,
+        differentials: (org.differentials as string) ?? null,
       })
       } catch (err) {
         const errMsg = err instanceof Error ? `${err.message}\n${err.stack}` : String(err)
