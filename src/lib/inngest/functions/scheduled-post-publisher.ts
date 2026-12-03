@@ -24,11 +24,13 @@ export const scheduledPostPublisher = inngest.createFunction(
     const db = admin()
 
     const posts = await step.run('fetch-scheduled-posts', async () => {
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
       const { data } = await db
         .from('posts')
         .select('id, organization_id, content, photo_suggestion, scheduled_at')
         .in('status', ['scheduled', 'approved'])
         .lte('scheduled_at', new Date().toISOString())
+        .gte('scheduled_at', sevenDaysAgo)
         .order('scheduled_at', { ascending: true })
 
       return data ?? []

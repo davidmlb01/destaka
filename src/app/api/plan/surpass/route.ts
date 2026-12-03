@@ -78,11 +78,11 @@ export async function POST() {
     supabase.from('scores').select('total').eq('organization_id', orgId).order('snapshot_date', { ascending: false }).limit(1).maybeSingle(),
   ])
 
-  // Competitors usa profile_id (FK para gmb_profiles.id), nao organization_id
-  const gmbProfileId = gbpProfile?.id
-  const { data: competitors } = gmbProfileId
-    ? await supabase.from('competitors').select('avg_rating, review_count, photo_count').eq('profile_id', gmbProfileId)
-    : { data: [] }
+  // Competitors usa organization_id desde migration 034
+  const { data: competitors } = await supabase
+    .from('competitors')
+    .select('avg_rating, review_count, photo_count')
+    .eq('organization_id', orgId)
 
   const reviewList = reviews ?? []
   const repliedCount = reviewList.filter((r: { response_text: string | null }) => !!r.response_text).length

@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
           }
           await admin.from('google_tokens').upsert(tokenUpdate, { onConflict: 'organization_id' })
 
-          inngest.send([
+          await inngest.send([
             { name: 'destaka/gbp.audit.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/score.calculate.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/geo.collect.requested', data: { organization_id: existingProfessional.organization_id } },
@@ -301,7 +301,7 @@ export async function GET(request: NextRequest) {
       // Os demais collectors (geo, keywords, performance, reviews, optimize, posts)
       // sao disparados pelo POST /api/onboarding apos o usuario completar o formulario,
       // evitando duplicacao. O audit cascateia para score.calculate ao finalizar.
-      inngest.send([
+      await inngest.send([
         { name: 'destaka/gbp.audit.requested', data: { organization_id: org.id } },
       ]).catch((e) => console.error('[callback] Inngest send falhou (new user):', e instanceof Error ? e.message : e))
 

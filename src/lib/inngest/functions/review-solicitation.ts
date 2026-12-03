@@ -32,8 +32,15 @@ export const reviewSolicitation = inngest.createFunction(
         return [eventData.organization_id]
       }
       // Apenas orgs com assinatura ativa
-      const { data } = await db.from('google_tokens').select('organization_id')
-      return (data ?? []).map((r: { organization_id: string }) => r.organization_id)
+      const { data: tokens } = await db.from('google_tokens').select('organization_id')
+      const tokenOrgIds = (tokens ?? []).map((r: { organization_id: string }) => r.organization_id)
+      if (tokenOrgIds.length === 0) return []
+      const { data: activeOrgs } = await db
+        .from('organizations')
+        .select('id')
+        .in('id', tokenOrgIds)
+        .eq('subscription_status', 'active')
+      return (activeOrgs ?? []).map((r: { id: string }) => r.id)
     })
 
     const results: Array<{ org_id: string; status: string; error?: string }> = []

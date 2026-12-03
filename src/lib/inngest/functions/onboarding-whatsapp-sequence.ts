@@ -21,7 +21,6 @@ export const onboardingWhatsappSequence = inngest.createFunction(
   {
     id: 'onboarding-whatsapp-sequence',
     triggers: [
-      { event: 'destaka/onboarding.completed' },
       { event: 'destaka/subscription.activated' },
     ],
     cancelOn: [

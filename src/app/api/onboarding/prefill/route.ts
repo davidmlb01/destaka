@@ -39,7 +39,7 @@ export async function GET() {
     return NextResponse.json({ org: null })
   }
 
-  const isCompleted = org.lgpd_ai_consent !== null
+  const isCompleted = org.lgpd_ai_consent === true
 
   // Busca servicos do GBP profile (ja coletados pelo callback)
   const admin = createServiceClient()

@@ -43,11 +43,15 @@ export const reviewMonitor = inngest.createFunction(
       { event: 'destaka/reviews.sync.requested' },
     ],
   },
-  async ({ step }) => {
+  async ({ event, step }) => {
     const db = admin()
 
-    // Todas as orgs com token Google
+    // Todas as orgs com token Google (ou org especifica via evento)
     const orgIds: string[] = await step.run('resolve-orgs', async () => {
+      const eventData = (event as unknown as { data?: { organization_id?: string } }).data
+      if (event.name === 'destaka/reviews.sync.requested' && eventData?.organization_id) {
+        return [eventData.organization_id]
+      }
       const { data } = await db.from('google_tokens').select('organization_id')
       return (data ?? []).map((r: { organization_id: string }) => r.organization_id)
     })

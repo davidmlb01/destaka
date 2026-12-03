@@ -17,7 +17,7 @@ export const competitorMonitor = inngest.createFunction(
   {
     id: 'competitor-monitor',
     triggers: [
-      { cron: '0 6 * * 0' },
+      { cron: '0 5 * * 1' }, // Segunda 5h UTC (antes do geo-grid-tracker as 6h)
       { event: 'destaka/competitors.discover.requested' },
     ],
   },

@@ -96,6 +96,8 @@ export async function POST(request: NextRequest) {
         .from('gbp_profiles')
         .update({ attributes: mergedAttrs })
         .eq('id', gbpProfile.id)
+    } else {
+      console.warn(`[onboarding] gbp_profile nao existe para org ${orgId}, atributos serao aplicados pelo gbp-audit`)
     }
   }
 
@@ -144,6 +146,7 @@ export async function POST(request: NextRequest) {
     { name: 'destaka/reviews.sync.requested', data: { organization_id: orgId } },
     { name: 'destaka/gbp.optimize.requested', data: { organization_id: orgId } },
     { name: 'destaka/post.generate.requested', data: { organization_id: orgId } },
+    { name: 'destaka/competitors.discover.requested', data: { organization_id: orgId } },
     { name: 'destaka/onboarding.completed', data: { organization_id: orgId } },
   ]).catch(() => {})
 

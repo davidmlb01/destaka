@@ -53,6 +53,16 @@ export const instagramRewriter = inngest.createFunction(
           .eq('id', post.organization_id)
           .maybeSingle()
 
+        // Buscar city do endereço GBP
+        const { data: gbpProfile } = await db
+          .from('gbp_profiles')
+          .select('address')
+          .eq('organization_id', post.organization_id)
+          .maybeSingle()
+
+        const gbpAddress = gbpProfile?.address as { locality?: string } | null
+        const city = gbpAddress?.locality ?? 'Brasil'
+
         // Buscar keywords
         const { data: analysis } = await db
           .from('competitive_analyses')
@@ -68,7 +78,7 @@ export const instagramRewriter = inngest.createFunction(
           originalCaption: post.original_caption,
           specialty: (org?.specialty as string) ?? 'saude',
           professionalName: (org?.name as string) ?? '',
-          city: 'Rio de Janeiro',
+          city,
           tone: (org?.tone as string) ?? 'proximo',
           keywords,
         })

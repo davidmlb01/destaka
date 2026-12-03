@@ -167,6 +167,13 @@ Responda APENAS com o texto do post, sem aspas.`
             const postContent = await generateContent(prompt, 'Voce e um assistente de marketing digital para profissionais de saude.')
             if (postContent && postContent.length > 20) {
               await gbp.createPost(locationName, { summary: postContent.slice(0, 1500) })
+              await db.from('posts').insert({
+                organization_id: orgId,
+                content: postContent.slice(0, 1500),
+                post_type: 'geo_expansion',
+                status: 'published',
+                published_at: new Date().toISOString(),
+              })
               actionsTaken.push({ type: 'post', detail: `Post geo-targeted: ${targetRegions.join(', ')}` })
             }
           } catch (e) {

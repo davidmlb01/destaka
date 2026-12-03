@@ -74,8 +74,15 @@ export const postGenerator = inngest.createFunction(
     const db = admin()
 
     const orgIds: string[] = await step.run('resolve-orgs', async () => {
-      const { data } = await db.from('google_tokens').select('organization_id')
-      return (data ?? []).map((r: { organization_id: string }) => r.organization_id)
+      const { data: tokens } = await db.from('google_tokens').select('organization_id')
+      const tokenOrgIds = (tokens ?? []).map((r: { organization_id: string }) => r.organization_id)
+      if (tokenOrgIds.length === 0) return []
+      const { data: activeOrgs } = await db
+        .from('organizations')
+        .select('id')
+        .in('id', tokenOrgIds)
+        .eq('subscription_status', 'active')
+      return (activeOrgs ?? []).map((r: { id: string }) => r.id)
     })
 
     const results: Array<{ org_id: string; status: string; post_type?: string; posts_generated?: number; posts_blocked_compliance?: number; post_types?: PostType[]; error?: string }> = []

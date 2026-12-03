@@ -89,7 +89,12 @@ export const geoGridTracker = inngest.createFunction(
         })
 
         // Salvar snapshot
-        const weekStart = new Date().toISOString().split('T')[0]
+        const now = new Date()
+        const day = now.getUTCDay()
+        const diff = day === 0 ? 6 : day - 1
+        const monday = new Date(now)
+        monday.setUTCDate(now.getUTCDate() - diff)
+        const weekStart = monday.toISOString().split('T')[0]
         await db.from('geo_grid_snapshots').insert({
           organization_id: orgId,
           keyword_id: keyword.id,

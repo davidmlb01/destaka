@@ -153,6 +153,12 @@ export async function POST(request: NextRequest) {
     // CHECKOUT CONCLUIDO
     // ========================================================================
     case 'checkout.session.completed': {
+      const isNew = await registerStripeEvent(admin, event.id, 'checkout.session.completed')
+      if (!isNew) {
+        console.log(`[stripe/webhook] checkout.session.completed ${event.id} ja processado`)
+        break
+      }
+
       const session = event.data.object
 
       if (session.mode !== 'subscription') break

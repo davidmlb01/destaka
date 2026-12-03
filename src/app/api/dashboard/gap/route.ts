@@ -57,7 +57,7 @@ export async function GET() {
     db.from('review_responses').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'published'),
     db.from('posts').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'published').gte('published_at', thirtyDaysAgo.toISOString()),
     db.from('organizations').select('name').eq('id', orgId).maybeSingle(),
-    db.from('competitors').select('place_id, name').ilike('name', `%${latestPos.top_competitor_name.split(' ').slice(0, 2).join(' ')}%`).limit(1),
+    db.from('competitors').select('place_id, name').eq('organization_id', orgId).ilike('name', `%${latestPos.top_competitor_name.split(' ').slice(0, 2).join(' ')}%`).limit(1),
   ])
 
   // Website do gmb_profiles (sequencial: depende de prof.user_id)
@@ -68,7 +68,7 @@ export async function GET() {
   const competitor = competitors?.[0]
   if (!competitor?.place_id) return privateJson({ empty: true })
 
-  const totalReviews = Math.max(reviewCount ?? 0, 170) // minimo 170 (real count do Google)
+  const totalReviews = reviewCount ?? 0
   const responseRate = totalReviews > 0 ? Math.min((totalResponses ?? 0) / totalReviews, 1) : 0
 
   const gap = await analyzeGap(

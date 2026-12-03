@@ -138,14 +138,28 @@ async function checkReviews(
   twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
 
   // Reviews sem resposta nos últimos 30 dias
-  const { data: reviewsSemResposta } = await db
+  // Busca reviews recentes e verifica quais não têm review_responses publicadas
+  const { data: recentReviews } = await db
     .from('reviews')
-    .select('id, created_at')
+    .select('id')
     .eq('organization_id', orgId)
-    .gte('review_date', thirtyDaysAgo.toISOString())
-    .is('review_reply', null)
+    .gte('published_at', thirtyDaysAgo.toISOString())
 
-  const semResposta = (reviewsSemResposta ?? []).length
+  const recentReviewIds = (recentReviews ?? []).map((r: { id: string }) => r.id)
+
+  let semResposta = 0
+  if (recentReviewIds.length > 0) {
+    const { data: respondidas } = await db
+      .from('review_responses')
+      .select('review_id')
+      .eq('organization_id', orgId)
+      .in('review_id', recentReviewIds)
+      .in('status', ['pending', 'published'])
+
+    const respondidaIds = new Set((respondidas ?? []).map((r: { review_id: string }) => r.review_id))
+    semResposta = recentReviewIds.filter((id: string) => !respondidaIds.has(id)).length
+  }
+
   if (semResposta === 0) {
     items.push({ status: 'ok', message: '0 reviews sem resposta nos últimos 30 dias' })
   } else {
@@ -172,17 +186,17 @@ async function checkReviews(
   }
 
   // Verifica quando o review-monitor rodou pela ultima vez
-  // Proxy: score_history updated_at mais recente (crons rodam em serie)
+  // Proxy: scores.snapshot_date mais recente (crons rodam em serie)
   const { data: lastScore } = await db
-    .from('score_history')
-    .select('calculated_at')
+    .from('scores')
+    .select('snapshot_date')
     .eq('organization_id', orgId)
-    .order('calculated_at', { ascending: false })
+    .order('snapshot_date', { ascending: false })
     .limit(1)
     .maybeSingle()
 
-  if (lastScore?.calculated_at) {
-    const lastRun = new Date(lastScore.calculated_at)
+  if (lastScore?.snapshot_date) {
+    const lastRun = new Date(lastScore.snapshot_date)
     const horasPassadas = (Date.now() - lastRun.getTime()) / 3600000
     if (horasPassadas > 6) {
       items.push({
@@ -210,25 +224,25 @@ async function checkScore(
   today.setUTCHours(0, 0, 0, 0)
 
   const { data: score } = await db
-    .from('score_history')
-    .select('total_score, calculated_at')
+    .from('scores')
+    .select('total, snapshot_date')
     .eq('organization_id', orgId)
-    .gte('calculated_at', today.toISOString())
-    .order('calculated_at', { ascending: false })
+    .gte('snapshot_date', today.toISOString())
+    .order('snapshot_date', { ascending: false })
     .limit(1)
     .maybeSingle()
 
   if (!score) {
     items.push({ status: 'failed', message: 'Score não calculado hoje' })
-  } else if (score.total_score <= 0) {
+  } else if (score.total <= 0) {
     items.push({
       status: 'failed',
-      message: `Score calculado hoje mas com valor invalido: ${score.total_score}`,
+      message: `Score calculado hoje mas com valor invalido: ${score.total}`,
     })
   } else {
     items.push({
       status: 'ok',
-      message: `Score ${score.total_score} calculado hoje`,
+      message: `Score ${score.total} calculado hoje`,
     })
   }
 
@@ -243,22 +257,24 @@ async function checkOptimizations(
   const items: CheckItem[] = []
 
   const { data: report } = await db
-    .from('optimization_reports')
-    .select('id, created_at, applied_sections')
+    .from('gbp_profiles')
+    .select('optimization_report, updated_at')
     .eq('organization_id', orgId)
-    .order('created_at', { ascending: false })
+    .not('optimization_report', 'is', null)
+    .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle()
 
-  if (!report) {
+  if (!report?.optimization_report) {
     items.push({ status: 'warning', message: 'Nenhum relatório de otimização encontrado' })
     return items
   }
 
   items.push({ status: 'ok', message: 'Relatório de otimização existe' })
 
-  // Verifica applied_sections (nao deve estar marcando itens nao aplicados)
-  const applied = Array.isArray(report.applied_sections) ? report.applied_sections : []
+  // Verifica applied_sections no optimization_report
+  const optReport = report.optimization_report as { applied_sections?: string[] } | null
+  const applied = Array.isArray(optReport?.applied_sections) ? optReport!.applied_sections! : []
   if (applied.length > 0) {
     items.push({
       status: 'ok',

@@ -16,7 +16,12 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const nextUrl = url.searchParams.get('next') ?? `${origin}/dashboard`
   // Validar que nextUrl aponta para destaka.com.br (prevenir open redirect)
-  const finalRedirect = nextUrl.startsWith('https://destaka.com.br') ? nextUrl : `${origin}/dashboard`
+  let isValidRedirect = false
+  try {
+    const parsed = new URL(nextUrl)
+    isValidRedirect = parsed.hostname === 'destaka.com.br' || parsed.hostname === 'www.destaka.com.br'
+  } catch { isValidRedirect = false }
+  const finalRedirect = isValidRedirect ? nextUrl : `${origin}/dashboard`
 
   // Se Google retornou erro (prompt=none rejeitado), seguir pro dashboard sem bloquear
   const googleError = url.searchParams.get('error')
@@ -32,11 +37,19 @@ export async function GET(req: NextRequest) {
     )
 
     // Buscar orgs com profile mas sem account (pendentes de conexao)
-    const { data: orgs } = await admin
+    // Filtrar pelo profile_id do callback (state param) para evitar atualizacoes em massa
+    const callbackProfileId = url.searchParams.get('profile_id') ?? url.searchParams.get('state') ?? null
+    let orgsQuery = admin
       .from('organizations')
       .select('id, name, zernio_profile_id')
       .not('zernio_profile_id', 'is', null)
       .is('zernio_account_id', null)
+    if (callbackProfileId) {
+      orgsQuery = orgsQuery.eq('zernio_profile_id', callbackProfileId)
+    } else {
+      orgsQuery = orgsQuery.limit(1)
+    }
+    const { data: orgs } = await orgsQuery
 
     if (!orgs?.length) {
       return NextResponse.redirect(`${finalRedirect}${finalRedirect.includes('?') ? '&' : '?'}zernio=skip`)
