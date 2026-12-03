@@ -18,7 +18,10 @@ export async function getPageViews(
   endDate: string,
 ): Promise<PageViewRow[] | null> {
   const keyJson = process.env.GA4_SERVICE_ACCOUNT_KEY
-  if (!keyJson || !propertyId) return null
+  if (!keyJson || !propertyId) {
+    console.warn('[GA4] Credenciais ausentes:', !keyJson ? 'GA4_SERVICE_ACCOUNT_KEY' : 'propertyId')
+    return null
+  }
 
   try {
     const credentials = JSON.parse(keyJson) as { client_email: string; private_key: string; token_uri?: string }
@@ -53,10 +56,18 @@ export async function getPageViews(
       }>
     }
 
-    return (data.rows ?? []).map(r => ({
+    const rows = (data.rows ?? []).map(r => ({
       pagePath: r.dimensionValues?.[0]?.value ?? '',
       screenPageViews: parseInt(r.metricValues?.[0]?.value ?? '0', 10),
     }))
+
+    if (rows.length === 0) {
+      console.warn(`[GA4] API retornou 0 rows para property ${propertyId} (${startDate} a ${endDate})`)
+    } else {
+      console.log(`[GA4] ${rows.length} rows, total: ${rows.reduce((s, r) => s + r.screenPageViews, 0)} page views`)
+    }
+
+    return rows
   } catch (err) {
     console.error('[GA4] Error fetching page views:', err instanceof Error ? err.message : err)
     return null

@@ -60,6 +60,7 @@ interface ReferralCodeRow {
   id: string
   code: string
   owner_type: string
+  owner_user_id: string | null
   owner_partner_id: string | null
   stripe_coupon_id: string | null
   active: boolean
@@ -122,7 +123,7 @@ async function getAdminData() {
     db.from('leads').select('id, email, place_name, score, utm_source, utm_medium, utm_campaign, created_at').order('created_at', { ascending: false }).limit(20),
     db.from('leads').select('id, utm_source, created_at'),
     db.from('partners').select('id, name, email, type, reward_rule, active, created_at'),
-    db.from('referral_codes').select('id, code, owner_type, owner_partner_id, stripe_coupon_id, active, created_at'),
+    db.from('referral_codes').select('id, code, owner_type, owner_user_id, owner_partner_id, stripe_coupon_id, active, created_at'),
     db.from('referrals').select('id, referral_code_id, referred_org_id, status, activated_at, created_at'),
     db.from('rewards').select('id, referral_id, type, amount_cents, status, created_at'),
   ])
@@ -255,7 +256,7 @@ async function getAdminData() {
   const leadToPayingRate = safeAllLeads.length > 0 ? Math.round((payingCount / safeAllLeads.length) * 100) : 0
 
   // === GA4 traffic (graceful fallback) ===
-  const ga4PropertyId = process.env.GA4_PROPERTY_ID ?? ''
+  const ga4PropertyId = (process.env.GA4_PROPERTY_ID ?? '').trim()
   let ga4Data: Awaited<ReturnType<typeof getPageViews>> = null
   if (ga4PropertyId) {
     const now = new Date()
@@ -304,6 +305,30 @@ async function getAdminData() {
   const clientCodes = safeCodes.filter(c => c.owner_type === 'client')
   const clientReferralCount = clientCodes.reduce((sum, c) => sum + (referralsByCode[c.id]?.length ?? 0), 0)
 
+  // Mapear user_id -> org name para exibir quem indicou
+  const { data: professionals } = await db
+    .from('professionals')
+    .select('user_id, organization_id')
+
+  const userToOrgId: Record<string, string> = {}
+  for (const p of (professionals ?? [])) {
+    if (p.user_id && p.organization_id) userToOrgId[p.user_id] = p.organization_id
+  }
+  const orgNameById = Object.fromEntries(safeOrgs.map(o => [o.id, o.name]))
+
+  const clientReferralDetails = clientCodes.flatMap(code => {
+    const refs = referralsByCode[code.id] ?? []
+    const referrerOrgId = code.owner_user_id ? userToOrgId[code.owner_user_id] : null
+    const referrerName = referrerOrgId ? (orgNameById[referrerOrgId] ?? code.code) : code.code
+    return refs.map(r => ({
+      referrerCode: code.code,
+      referrerName,
+      referredName: r.referred_org_id ? (orgNameById[r.referred_org_id] ?? 'Profissional') : 'Profissional',
+      status: r.status,
+      createdAt: r.created_at,
+    }))
+  })
+
   return {
     orgs: safeOrgs,
     scoresByOrg,
@@ -320,6 +345,7 @@ async function getAdminData() {
     ga4Data,
     partnerSummaries,
     clientReferralCount,
+    clientReferralDetails,
     totalReferrals: safeReferrals.length,
     realScoreByOrg,
   }
@@ -660,7 +686,7 @@ export default async function AdminPage() {
     orgs, scoresByOrg, pendingByOrg, tokenByOrg, leads,
     mrrLeadsData, scoreEvolution, topMovers, attribution,
     activationRate, churnRate, leadToPayingRate, ga4Data,
-    partnerSummaries, clientReferralCount, totalReferrals,
+    partnerSummaries, clientReferralCount, clientReferralDetails, totalReferrals,
     realScoreByOrg,
   } = await getAdminData()
 
@@ -922,11 +948,40 @@ export default async function AdminPage() {
                   </div>
                 )}
 
-                {clientReferralCount > 0 && (
-                  <div className="px-6 py-3" style={{ borderTop: '1px solid var(--admin-border-subtle)' }}>
-                    <p className="text-xs" style={{ color: 'var(--admin-text-muted)' }}>
-                      Indicações de clientes: <span className="font-bold" style={{ color: 'var(--admin-text-primary)' }}>{clientReferralCount}</span>
-                    </p>
+                {clientReferralDetails.length > 0 && (
+                  <div style={{ borderTop: '1px solid var(--admin-border-subtle)' }}>
+                    <div className="px-6 py-3">
+                      <p className="text-xs font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Indicações de clientes</p>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm" style={{ borderCollapse: 'separate', borderSpacing: 0 }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1px solid var(--admin-border-subtle)' }}>
+                            <th className="px-6 py-2 text-left" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Indicador</th>
+                            <th className="px-4 py-2 text-left" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Código</th>
+                            <th className="px-4 py-2 text-left" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Indicado</th>
+                            <th className="px-4 py-2 text-center" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Status</th>
+                            <th className="px-4 py-2 text-right" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--admin-text-muted)' }}>Data</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {clientReferralDetails.map((cr, i) => (
+                            <tr key={i} style={{ borderBottom: '1px solid var(--admin-border-subtle)' }}>
+                              <td className="px-6 py-3 font-medium" style={{ color: 'var(--admin-text-primary)' }}>{cr.referrerName}</td>
+                              <td className="px-4 py-3"><span className="text-xs font-mono px-2 py-0.5 rounded" style={{ background: 'rgba(14,165,233,0.1)', color: 'var(--admin-accent)' }}>{cr.referrerCode}</span></td>
+                              <td className="px-4 py-3" style={{ color: 'var(--admin-text-secondary)' }}>{cr.referredName}</td>
+                              <td className="px-4 py-3 text-center">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded" style={{
+                                  background: cr.status === 'active' ? 'rgba(74,222,128,0.1)' : cr.status === 'pending' ? 'rgba(251,191,36,0.1)' : 'rgba(248,113,113,0.1)',
+                                  color: cr.status === 'active' ? '#4ADE80' : cr.status === 'pending' ? '#FBBF24' : '#F87171',
+                                }}>{cr.status === 'active' ? 'Ativo' : cr.status === 'pending' ? 'Pendente' : 'Cancelado'}</span>
+                              </td>
+                              <td className="px-4 py-3 text-right text-xs" style={{ color: 'var(--admin-text-muted)' }}>{new Date(cr.createdAt).toLocaleDateString('pt-BR')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </div>
@@ -939,21 +994,25 @@ export default async function AdminPage() {
               <h2 id="traffic-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Tráfego do site</h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--admin-text-muted)' }}>Page views dos últimos 30 dias (GA4)</p>
             </div>
-            {ga4Data ? (
+            {ga4Data && ga4Data.length > 0 ? (
               <div className="px-6 py-4">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {['/', '/diagnostico', '/login', '/dashboard'].map(path => {
-                    const row = ga4Data.find(r => r.pagePath === path)
-                    return (
-                      <div key={path} className="rounded-xl px-4 py-3" style={{ background: 'var(--admin-bg-card-alt)', border: '1px solid var(--admin-border-subtle)' }}>
-                        <p className="text-xs font-mono truncate" style={{ color: 'var(--admin-text-muted)' }}>{path}</p>
-                        <p className="text-lg font-bold mt-1" style={{ color: 'var(--admin-text-primary)' }}>
-                          {row ? row.screenPageViews.toLocaleString('pt-BR') : '0'}
-                        </p>
-                      </div>
-                    )
-                  })}
+                  {ga4Data.slice(0, 8).map(row => (
+                    <div key={row.pagePath} className="rounded-xl px-4 py-3" style={{ background: 'var(--admin-bg-card-alt)', border: '1px solid var(--admin-border-subtle)' }}>
+                      <p className="text-xs font-mono truncate" style={{ color: 'var(--admin-text-muted)' }}>{row.pagePath || '/'}</p>
+                      <p className="text-lg font-bold mt-1" style={{ color: 'var(--admin-text-primary)' }}>
+                        {row.screenPageViews.toLocaleString('pt-BR')}
+                      </p>
+                    </div>
+                  ))}
                 </div>
+                <p className="text-xs mt-3" style={{ color: 'var(--admin-text-muted)' }}>
+                  Total: {ga4Data.reduce((s, r) => s + r.screenPageViews, 0).toLocaleString('pt-BR')} page views
+                </p>
+              </div>
+            ) : ga4Data ? (
+              <div className="px-6 py-8 text-center">
+                <p className="text-sm" style={{ color: 'var(--admin-text-muted)' }}>Nenhum dado de tráfego nos últimos 30 dias.</p>
               </div>
             ) : (
               <div className="px-6 py-8 text-center">
