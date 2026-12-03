@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
     { name: 'destaka/geo.collect.requested', data: { organization_id: orgId } },
     { name: 'destaka/keywords.snapshot.requested', data: { organization_id: orgId } },
     { name: 'destaka/performance.collect.requested', data: { organization_id: orgId } },
-    { name: 'destaka/reviews.sync.requested', data: {} },
+    { name: 'destaka/reviews.sync.requested', data: { organization_id: orgId } },
     { name: 'destaka/gbp.optimize.requested', data: { organization_id: orgId } },
     { name: 'destaka/post.generate.requested', data: { organization_id: orgId } },
     { name: 'destaka/onboarding.completed', data: { organization_id: orgId } },

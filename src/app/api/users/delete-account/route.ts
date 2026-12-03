@@ -14,6 +14,14 @@ function adminDb() {
 // POST /api/users/delete-account
 // Deleta todos os dados do usuario e a conta
 export async function POST() {
+  return handler()
+}
+
+export async function DELETE() {
+  return handler()
+}
+
+async function handler() {
   try {
     const auth = await getAuthOrg()
     if (auth.error) return auth.error
