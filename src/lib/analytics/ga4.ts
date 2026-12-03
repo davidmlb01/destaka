@@ -37,7 +37,7 @@ export async function getPageViews(
       body: JSON.stringify({
         dateRanges: [{ startDate, endDate }],
         dimensions: [{ name: 'pagePath' }],
-        metrics: [{ name: 'screenPageViews' }],
+        metrics: [{ name: 'screenPageViews' }, { name: 'sessions' }],
         orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
         limit: 20,
       }),
@@ -56,10 +56,14 @@ export async function getPageViews(
       }>
     }
 
-    const rows = (data.rows ?? []).map(r => ({
-      pagePath: r.dimensionValues?.[0]?.value ?? '',
-      screenPageViews: parseInt(r.metricValues?.[0]?.value ?? '0', 10),
-    }))
+    const rows = (data.rows ?? []).map(r => {
+      const views = parseInt(r.metricValues?.[0]?.value ?? '0', 10)
+      const sessions = parseInt(r.metricValues?.[1]?.value ?? '0', 10)
+      return {
+        pagePath: r.dimensionValues?.[0]?.value ?? '',
+        screenPageViews: views > 0 ? views : sessions,
+      }
+    })
 
     if (rows.length === 0) {
       console.warn(`[GA4] API retornou 0 rows para property ${propertyId} (${startDate} a ${endDate})`)

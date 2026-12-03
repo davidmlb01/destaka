@@ -51,7 +51,7 @@ export default function TrackingScripts({ nonce }: { nonce?: string }) {
   useEffect(() => {
     if (GA4_ID && typeof window !== 'undefined' && 'gtag' in window) {
       const g = (window as Record<string, unknown>).gtag as ((...args: unknown[]) => void) | undefined
-      g?.('config', GA4_ID, { page_path: pathname })
+      g?.('event', 'page_view', { page_path: pathname, page_location: window.location.href })
     }
   }, [pathname])
 
@@ -70,7 +70,7 @@ export default function TrackingScripts({ nonce }: { nonce?: string }) {
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${GA4_ID}', { send_page_view: false });
+              gtag('config', '${GA4_ID}');
             `}
           </Script>
         </>
