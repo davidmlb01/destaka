@@ -16,6 +16,7 @@ interface OrgRow {
   specialty: string
   subscription_status: string | null
   lgpd_ai_consent: boolean | null
+  lgpd_consent_date: string | null
   created_at: string
   utm_source: string | null
 }
@@ -115,7 +116,7 @@ async function getAdminData() {
     { data: referrals },
     { data: rewards },
   ] = await Promise.all([
-    db.from('organizations').select('id, name, specialty, subscription_status, lgpd_ai_consent, created_at, utm_source'),
+    db.from('organizations').select('id, name, specialty, subscription_status, lgpd_ai_consent, lgpd_consent_date, created_at, utm_source'),
     db.from('scores').select('organization_id, total, gmb_completude, reputacao, conversao, faixa, snapshot_date').order('snapshot_date', { ascending: false }),
     db.from('review_responses').select('organization_id').eq('status', 'pending'),
     db.from('posts').select('organization_id').eq('status', 'pending'),
@@ -243,7 +244,7 @@ async function getAdminData() {
   const attribution = computeAttribution(safeAllLeads, safeOrgs)
 
   // === Activation rate ===
-  const activatedCount = safeOrgs.filter(o => o.lgpd_ai_consent !== null).length
+  const activatedCount = safeOrgs.filter(o => o.lgpd_ai_consent === true).length
   const activationRate = safeOrgs.length > 0 ? Math.round((activatedCount / safeOrgs.length) * 100) : 0
 
   // === Churn estimate ===
@@ -335,6 +336,7 @@ async function getAdminData() {
     pendingByOrg,
     tokenByOrg,
     leads: safeLeads,
+    totalLeads: safeAllLeads.length,
     mrrLeadsData,
     scoreEvolution,
     topMovers,
@@ -357,7 +359,9 @@ function computeMrrByMonth(orgs: OrgRow[]) {
 
   for (const org of orgs) {
     if (org.subscription_status !== 'active') continue
-    const start = new Date(org.created_at)
+    // Usar lgpd_consent_date como proxy de inicio da assinatura (onboarding = pos-pagamento)
+    const startStr = org.lgpd_consent_date ?? org.created_at
+    const start = new Date(startStr)
     const cursor = new Date(start.getFullYear(), start.getMonth(), 1)
     while (cursor <= now) {
       const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
@@ -379,21 +383,21 @@ function computeLeadsByMonth(leads: Array<{ created_at: string }>) {
 }
 
 function computeScoreEvolution(scores: ScoreRow[]) {
-  const byMonth: Record<string, { sum: number; count: number }> = {}
+  const byMonth: Record<string, { sum: number; orgIds: Set<string> }> = {}
   for (const s of scores) {
     const d = new Date(s.snapshot_date)
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    if (!byMonth[key]) byMonth[key] = { sum: 0, count: 0 }
+    if (!byMonth[key]) byMonth[key] = { sum: 0, orgIds: new Set() }
     byMonth[key].sum += s.total
-    byMonth[key].count += 1
+    byMonth[key].orgIds.add(s.organization_id)
   }
   return Object.entries(byMonth)
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-6)
     .map(([key, v]) => ({
       month: formatMonth(key),
-      avgScore: Math.round(v.sum / v.count),
-      clients: v.count,
+      avgScore: v.orgIds.size > 0 ? Math.round(v.sum / v.orgIds.size) : 0,
+      clients: v.orgIds.size,
     }))
 }
 
@@ -683,7 +687,7 @@ function StatCard({ value, label, icon, iconColor, alert = false, highlight = fa
 
 export default async function AdminPage() {
   const {
-    orgs, scoresByOrg, pendingByOrg, tokenByOrg, leads,
+    orgs, scoresByOrg, pendingByOrg, tokenByOrg, leads, totalLeads,
     mrrLeadsData, scoreEvolution, topMovers, attribution,
     activationRate, churnRate, leadToPayingRate, ga4Data,
     partnerSummaries, clientReferralCount, clientReferralDetails, totalReferrals,
@@ -693,11 +697,10 @@ export default async function AdminPage() {
   const totalPending = Object.values(pendingByOrg).reduce((a, b) => a + b, 0)
   const payingOrgs = orgs.filter(o => o.subscription_status === 'active')
   const mrr = payingOrgs.length * 197
-  const freeOrgs = orgs.filter(o => o.subscription_status === 'free')
+  const freeOrgs = orgs.filter(o => !o.subscription_status)
   const cancelledOrgs = orgs.filter(o => o.subscription_status === 'cancelled')
-  // Clientes = pagantes + free autorizado. null = lead, não aparece como cliente.
-  const clientOrgs = orgs.filter(o => o.subscription_status === 'active' || o.subscription_status === 'free')
-  const brokenTokens = orgs.filter(o => {
+  const clientOrgs = orgs.filter(o => o.subscription_status === 'active' || !o.subscription_status)
+  const brokenTokens = payingOrgs.filter(o => {
     const t = tokenByOrg[o.id]
     return !t?.hasToken || isTokenStale(t.updatedAt)
   })
@@ -804,8 +807,8 @@ export default async function AdminPage() {
                 iconColor="var(--admin-accent-bright)"
               />
               <StatCard
-                value={leads.length}
-                label="Últimos leads"
+                value={totalLeads}
+                label="Total leads"
                 icon={<UserPlusSmallIcon />}
                 iconColor="#FBBF24"
                 sparkline={leadsSparkline}
@@ -1065,7 +1068,7 @@ export default async function AdminPage() {
                       const current = scoreArr?.[0]
                       const previous = scoreArr?.[1]
                       const realScore = realScoreByOrg[org.id] ?? current?.total ?? 0
-                      const delta = current && previous ? realScore - (previous.total ?? 0) : null
+                      const delta = current && previous ? (current.total ?? 0) - (previous.total ?? 0) : null
                       const pending = pendingByOrg[org.id] ?? 0
                       const token = tokenByOrg[org.id]
                       const tokenBroken = !token?.hasToken || isTokenStale(token.updatedAt)
