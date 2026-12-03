@@ -28,7 +28,7 @@ export const gbpOptimizer = inngest.createFunction(
       const [{ data: org }, { data: profile }, { data: competitors }] = await Promise.all([
         db.from('organizations').select('name, specialty, services, differentials').eq('id', orgId).single(),
         db.from('gbp_profiles')
-          .select('location_id, description, categories, services, address, audit_report')
+          .select('location_id, description, categories, services, address, audit_report, optimization_report')
           .eq('organization_id', orgId)
           .order('created_at', { ascending: false })
           .limit(1)
@@ -127,10 +127,30 @@ export const gbpOptimizer = inngest.createFunction(
         return { status: 'error', error: errMsg.slice(0, 500) }
       }
 
-      // Persiste no perfil GBP
+      // Preservar applied_sections do relatorio anterior (nao perder historico)
+      const existingReport = profile.optimization_report as Record<string, unknown> | null
+      const preservedApplied = Array.isArray(existingReport?.applied_sections)
+        ? existingReport.applied_sections as string[]
+        : []
+
+      // So sobrescrever se o novo relatorio tem conteudo real (nao e fallback generico)
+      const hasRealContent = report.description_variants?.some(v =>
+        v.text.length > 150 && (v.text.includes(org.name) || v.text.includes(neighborhood || '__none__'))
+      )
+      const existingHasContent = existingReport?.description_variants &&
+        Array.isArray(existingReport.description_variants) &&
+        (existingReport.description_variants as Array<{ text: string }>).some(v => v.text.length > 150)
+
+      if (!hasRealContent && existingHasContent) {
+        console.log(`[gbp-optimizer] Novo relatorio e generico mas existente tem conteudo real. Preservando existente para org ${orgId}.`)
+        return { status: 'skip', reason: 'preservando relatorio personalizado existente' }
+      }
+
+      // Persiste no perfil GBP (mantendo applied_sections)
+      const finalReport = { ...report, applied_sections: preservedApplied }
       await db
         .from('gbp_profiles')
-        .update({ optimization_report: report })
+        .update({ optimization_report: finalReport })
         .eq('organization_id', orgId)
         .eq('location_id', profile.location_id)
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSWRConfig } from 'swr'
 import { toast } from 'sonner'
 import type { Review } from '@/lib/gmb/reviews'
 
@@ -10,6 +11,7 @@ interface ReplyModalState {
 }
 
 export function useReplyModal(onSuccess: () => void) {
+  const { mutate: globalMutate } = useSWRConfig()
   const [modal, setModal] = useState<ReplyModalState | null>(null)
 
   function openReplyModal(review: Review) {
@@ -58,6 +60,7 @@ export function useReplyModal(onSuccess: () => void) {
       toast.success('Resposta publicada com sucesso!')
       setModal(null)
       onSuccess()
+      globalMutate('/api/dashboard/badges')
     } else {
       const err = (await res.json().catch(() => ({}))) as { error?: string }
       toast.error(err.error ?? 'Erro ao publicar resposta. Tente novamente.')

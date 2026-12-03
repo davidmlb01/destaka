@@ -1,4 +1,4 @@
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { fetcher } from '@/lib/swr/fetcher'
@@ -26,6 +26,7 @@ interface PostsData {
 
 export function usePosts() {
   const { data, error, isLoading, mutate } = useSWR<PostsData>('/api/posts', fetcher)
+  const { mutate: globalMutate } = useSWRConfig()
   const [generating, setGenerating] = useState(false)
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -66,6 +67,7 @@ export function usePosts() {
       }
       setJustPublishedId(postId)
       await mutate()
+      globalMutate('/api/dashboard/badges')
       setTimeout(() => setJustPublishedId(null), 4000)
     } finally {
       setPublishingId(null)
@@ -82,6 +84,7 @@ export function usePosts() {
       }
       toast.success('Post descartado.')
       await mutate()
+      globalMutate('/api/dashboard/badges')
     } finally {
       setDeletingId(null)
     }
