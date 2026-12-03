@@ -5,10 +5,11 @@
 ALTER TABLE public.competitors
   ADD COLUMN IF NOT EXISTS organization_id uuid REFERENCES public.organizations(id) ON DELETE CASCADE;
 
--- 2. Backfill via gmb_profiles para linhas existentes
+-- 2. Backfill via gmb_profiles → professionals → organizations
 UPDATE public.competitors c
-SET organization_id = gp.organization_id
+SET organization_id = p.organization_id
 FROM public.gmb_profiles gp
+JOIN public.professionals p ON p.user_id = gp.user_id
 WHERE c.profile_id = gp.id
   AND c.organization_id IS NULL;
 
