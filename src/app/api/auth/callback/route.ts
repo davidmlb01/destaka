@@ -8,6 +8,7 @@ import { listGmbLocations } from '@/lib/gmb/client'
 import { detectSegment } from '@/lib/gmb/segment'
 import { isActiveSubscriber } from '@/lib/subscription'
 import { getOrCreateProfile, getZernioAccountId, generateConnectUrl } from '@/lib/zernio/client'
+import { tryAutoApplyServicesForOrg } from '@/lib/gbp/auto-apply'
 
 // Zernio redirect URI fixa (registrada no Google Cloud Console)
 const ZERNIO_REDIRECT_URI = 'https://zernio.com/api/v1/connect/googlebusiness/callback'
@@ -123,6 +124,9 @@ export async function GET(request: NextRequest) {
             { name: 'destaka/competitors.discover.requested', data: { organization_id: existingProfessional.organization_id } },
             { name: 'destaka/reviews.sync.requested', data: { organization_id: existingProfessional.organization_id } },
           ]).catch((e) => console.error('[callback] Inngest send falhou (existing user):', e instanceof Error ? e.message : e))
+
+          // Publicar servicos do onboarding no GBP na reconexao (nao bloqueia)
+          tryAutoApplyServicesForOrg(existingProfessional.organization_id).catch(() => {})
         } else {
           console.log(`[callback] provider_token ausente para org ${existingProfessional.organization_id}. Token nao atualizado.`)
         }

@@ -6,22 +6,12 @@ import { getAuthOrg, privateJson } from '@/lib/api/with-auth'
 export async function POST() {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { user, orgId, supabase } = auth
-
-  const { data: gmbProfile } = await supabase
-    .from('gmb_profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!gmbProfile?.id) {
-    return NextResponse.json({ discovered: 0, errors: ['Perfil GMB não encontrado. Configure seu Google Meu Negócio primeiro.'] })
-  }
+  const { orgId, supabase } = auth
 
   const { data: existing } = await supabase
     .from('competitors')
     .select('id')
-    .eq('profile_id', gmbProfile.id)
+    .eq('organization_id', orgId)
 
   return NextResponse.json({
     discovered: existing?.length ?? 0,
@@ -32,29 +22,17 @@ export async function POST() {
 export async function GET() {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { user, orgId, supabase } = auth
+  const { orgId, supabase } = auth
 
-  // Buscar gmb_profile pelo user_id (FK de competitors)
-  const { data: gmbProfile } = await supabase
-    .from('gmb_profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  const gmbProfileId = gmbProfile?.id
-
-  // Fetch competitors, org info, and GBP profile in parallel
   const [
     { data: competitors },
     { data: org },
     { data: gbp },
   ] = await Promise.all([
-    gmbProfileId
-      ? supabase
-          .from('competitors')
-          .select('id, place_id, name, avg_rating, review_count, address, photo_count, categories, has_website, benchmark_data, last_tracked_at')
-          .eq('profile_id', gmbProfileId)
-      : Promise.resolve({ data: [] }),
+    supabase
+      .from('competitors')
+      .select('id, place_id, name, avg_rating, review_count, address, photo_count, categories, has_website, benchmark_data, last_tracked_at')
+      .eq('organization_id', orgId),
     supabase
       .from('organizations')
       .select('name')
@@ -64,16 +42,16 @@ export async function GET() {
       .from('gbp_profiles')
       .select('id, audit_report')
       .eq('organization_id', orgId)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .maybeSingle(),
   ])
 
-  // Extract avg_rating and review_count from audit_report
   const auditReport = gbp?.audit_report as {
     avg_rating?: number
     review_count?: number
   } | null
 
-  // Map competitors to expected Competitor shape
   const mappedCompetitors = (competitors ?? []).map((c: {
     id: string
     place_id: string
@@ -88,7 +66,7 @@ export async function GET() {
     last_tracked_at: string
   }) => ({
     id: c.id,
-    profile_id: gmbProfileId ?? orgId,
+    profile_id: orgId,
     place_id: c.place_id,
     name: c.name,
     avg_rating: c.avg_rating,

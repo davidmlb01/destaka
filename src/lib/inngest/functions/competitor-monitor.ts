@@ -97,37 +97,32 @@ export const competitorMonitor = inngest.createFunction(
 
         const { lat, lng } = geoData.results[0].geometry.location
 
-        // Infere especialidade real do nome do negocio quando specialty e generica
-        let effectiveSpecialty = org.specialty ?? 'outro'
-        const nameLower = (org.name ?? '').toLowerCase()
-        if (nameLower.includes('quiropraxia') || nameLower.includes('quiroprat')) {
-          effectiveSpecialty = 'quiropraxia'
-        } else if (nameLower.includes('osteopatia')) {
-          effectiveSpecialty = 'osteopatia'
-        } else if (nameLower.includes('pilates')) {
-          effectiveSpecialty = 'pilates'
-        }
+        // Passa a specialty real do org para o Places search, sem sobreescrever com heuristicas de nome.
+        // getEngineContext dentro de nearbySearch ja cobre todos os verticais do vocab.
+        // Se specialty e null ou nao mapeada, o DEFAULT do vocab usa 'establishment' + 'negócio local',
+        // que e generico demais. Nesse caso, tenta inferir pelo GBP primary category.
+        const gbpCategories = profile.categories as string[] | null
+        const gbpPrimaryCategory = gbpCategories?.[0] ?? null
 
-        // Busca concorrentes próximos
-        const nearby = await places.nearbySearch({ lat, lng, specialty: effectiveSpecialty })
+        const effectiveSpecialty = org.specialty ?? null
+
+        // Busca concorrentes proximos usando specialty real + GBP category como fallback
+        const nearby = await places.nearbySearch({
+          lat,
+          lng,
+          specialty: effectiveSpecialty,
+          gbpCategory: gbpPrimaryCategory,
+        })
         const filtered = PlacesClient.excludeSelf(nearby, org.name)
-        const top3 = filtered.slice(0, 5)
+        const top5 = filtered.slice(0, 5)
 
-        if (top3.length === 0) {
+        if (top5.length === 0) {
           return { org_id: orgId, status: 'skip', error: 'nenhum concorrente encontrado' }
         }
 
-        // Persiste ou atualiza concorrentes na tabela
-        // competitors.profile_id referencia gmb_profiles.id (legado), nao gbp_profiles.id
-        const { data: gmbProf } = await db.from('gmb_profiles').select('id').eq('name', org.name).maybeSingle()
-        const profileId = gmbProf?.id ?? null
-
-        if (!profileId) {
-          return { org_id: orgId, status: 'skip', error: 'profile_id nao encontrado' }
-        }
-
-        const competitorPayloads = top3.map(c => ({
-          profile_id: profileId,
+        // Persiste ou atualiza concorrentes linkados por organization_id (nao mais profile_id legado)
+        const competitorPayloads = top5.map(c => ({
+          organization_id: orgId,
           name: c.name,
           place_id: c.place_id,
           categories: c.types ?? [],
@@ -140,10 +135,10 @@ export const competitorMonitor = inngest.createFunction(
 
         await db
           .from('competitors')
-          .upsert(competitorPayloads, { onConflict: 'profile_id,place_id' })
+          .upsert(competitorPayloads, { onConflict: 'organization_id,place_id' })
 
         // Monta snapshots para análise
-        const competitorSnapshots: CompetitorSnapshot[] = top3.map(c => ({
+        const competitorSnapshots: CompetitorSnapshot[] = top5.map(c => ({
           name: c.name,
           place_id: c.place_id,
           categories: c.types ?? [],
@@ -218,7 +213,7 @@ export const competitorMonitor = inngest.createFunction(
         const { data: savedComps } = await db
           .from('competitors')
           .select('id, name, review_count, avg_rating')
-          .eq('profile_id', profileId)
+          .eq('organization_id', orgId)
 
         const compSnapshots = (savedComps ?? []).map((c: { id: string; name: string; review_count: number; avg_rating: number | null }) => ({
           organization_id: orgId,
@@ -234,7 +229,7 @@ export const competitorMonitor = inngest.createFunction(
           .from('competitor_snapshots')
           .upsert([selfSnapshot, ...compSnapshots], { onConflict: 'organization_id,snapshot_date,is_self,name' })
 
-        return { org_id: orgId, status: 'ok', competitors: top3.length }
+        return { org_id: orgId, status: 'ok', competitors: top5.length }
       })
 
       results.push(result as { org_id: string; status: string; competitors?: number; error?: string })

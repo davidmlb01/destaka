@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { getZernioAccountId, probeAnalytics } from '@/lib/zernio/client'
 import { inngest } from '@/lib/inngest/client'
+import { tryAutoApplyServicesForOrg } from '@/lib/gbp/auto-apply'
 
 // GET /api/zernio/callback
 // Chamado em 2 cenarios:
@@ -54,6 +55,9 @@ export async function GET(req: NextRequest) {
         // Probe analytics automatico
         const probe = await probeAnalytics(accountId)
         console.log(`[zernio-callback] Analytics probe org ${org.id}: available=${probe.available}`)
+
+        // Publicar servicos do onboarding no GBP imediatamente (nao bloqueia)
+        tryAutoApplyServicesForOrg(org.id).catch(() => {})
 
         // Disparar collectors + posts + reviews agora que Zernio esta conectado
         inngest.send([

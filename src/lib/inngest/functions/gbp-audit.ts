@@ -9,6 +9,7 @@ import { getValidTokenForOrg } from '@/lib/google/token-refresh'
 import { enrichCompetitorKeywords } from '@/lib/gmb/competitors'
 import { analyzeCompetitivePosition, saveCompetitiveAnalysis, type CompetitorProfile } from '@/lib/gmb/competitive-analyzer'
 import { handleTokenFailure } from '@/lib/alerts/token-alert-helper'
+import { isPlacesAvailable, getPlaceDetails } from '@/lib/places/client'
 
 function admin() {
   return createAdminSupa(
@@ -130,6 +131,39 @@ export const gbpAudit = inngest.createFunction(
         const gbpAttributes = location.attributes ?? []
         const gbpServices = location.serviceItems ?? []
 
+        // Se GBP API retornou 0 fotos, tentar Places API como fallback
+        let photoCount = mediaList.length
+        if (photoCount === 0 && isPlacesAvailable()) {
+          try {
+            // google_place_id fica em gmb_profiles (tabela legado)
+            const { data: prof } = await db
+              .from('professionals')
+              .select('user_id')
+              .eq('organization_id', orgId)
+              .maybeSingle()
+
+            if (prof?.user_id) {
+              const { data: gmbProfile } = await db
+                .from('gmb_profiles')
+                .select('google_place_id')
+                .eq('user_id', prof.user_id)
+                .maybeSingle()
+
+              const placeId = (gmbProfile as { google_place_id?: string } | null)?.google_place_id
+              if (placeId) {
+                const placeDetails = await getPlaceDetails(placeId)
+                const placesPhotoCount = placeDetails?.photos?.length ?? 0
+                if (placesPhotoCount > 0) {
+                  photoCount = placesPhotoCount
+                  console.log(`[gbp-audit] photo_count fallback via Places API para org ${orgId}: ${placesPhotoCount} fotos`)
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('[gbp-audit] Places API photo_count fallback error (non-blocking):', err instanceof Error ? err.message : err)
+          }
+        }
+
         // Persiste perfil GBP na tabela gbp_profiles
         // Merge inteligente: se GBP API retorna vazio, preserva dados do onboarding
         const profilePayload = {
@@ -146,7 +180,7 @@ export const gbpAudit = inngest.createFunction(
           phone: location.phoneNumbers?.primaryPhone ?? null,
           address: location.storefrontAddress ?? null,
           hours: location.regularHours ?? null,
-          photo_count: mediaList.length > 0 ? mediaList.length : (existingProfile?.photo_count ?? 0),
+          photo_count: photoCount > 0 ? photoCount : (existingProfile?.photo_count ?? 0),
           last_synced_at: new Date().toISOString(),
         }
 
