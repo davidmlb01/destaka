@@ -21,10 +21,16 @@ export function AdminAlertBar({ brokenTokensCount, totalPending }: AdminAlertBar
 
   const primary = brokenTokensCount > 0
 
+  function scrollToClients() {
+    const el = document.getElementById('clients')
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <div
       role="alert"
       aria-live="polite"
+      onClick={scrollToClients}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -33,6 +39,7 @@ export function AdminAlertBar({ brokenTokensCount, totalPending }: AdminAlertBar
         background: primary ? 'var(--admin-error-bg)' : 'var(--admin-warning-bg)',
         borderBottom: `1px solid ${primary ? 'var(--admin-error-border)' : 'var(--admin-warning-border)'}`,
         flexWrap: 'wrap',
+        cursor: 'pointer',
       }}
     >
       <span style={{ color: primary ? 'var(--admin-error)' : 'var(--admin-warning)', display: 'flex', alignItems: 'center' }}>

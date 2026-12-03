@@ -502,7 +502,7 @@ const FAIXA_LABEL: Record<string, string> = {
 const SUB_STYLE: Record<string, { bg: string; border: string; text: string; label: string }> = {
   active:    { bg: 'var(--admin-success-bg)', border: 'var(--admin-success-border)', text: 'var(--admin-success)', label: 'Pagante' },
   cancelled: { bg: 'var(--admin-error-bg)',   border: 'var(--admin-error-border)',   text: 'var(--admin-error)',   label: 'Cancelado' },
-  free:      { bg: 'rgba(142,182,155,0.08)',  border: 'rgba(142,182,155,0.15)',      text: 'var(--admin-text-muted)', label: 'Free' },
+  free:      { bg: 'rgba(142,182,155,0.08)',  border: 'rgba(142,182,155,0.15)',      text: 'var(--admin-text-muted)', label: 'Lead' },
 }
 
 // --- KPI icon components ---
@@ -697,9 +697,9 @@ export default async function AdminPage() {
   const totalPending = Object.values(pendingByOrg).reduce((a, b) => a + b, 0)
   const payingOrgs = orgs.filter(o => o.subscription_status === 'active')
   const mrr = payingOrgs.length * 197
-  const freeOrgs = orgs.filter(o => !o.subscription_status)
+  const leadOrgs = orgs.filter(o => !o.subscription_status)
   const cancelledOrgs = orgs.filter(o => o.subscription_status === 'cancelled')
-  const clientOrgs = orgs.filter(o => o.subscription_status === 'active' || !o.subscription_status)
+  const clientOrgs = [...payingOrgs]
   const brokenTokens = payingOrgs.filter(o => {
     const t = tokenByOrg[o.id]
     return !t?.hasToken || isTokenStale(t.updatedAt)
@@ -837,9 +837,9 @@ export default async function AdminPage() {
               <ScoreEvolutionChart data={scoreEvolution} />
               <ConversionDonutChart
                 payingOrgs={payingOrgs.length}
-                freeOrgs={freeOrgs.length}
+                freeOrgs={leadOrgs.length}
                 cancelledOrgs={cancelledOrgs.length}
-                leadToPayingRate={leadToPayingRate}
+                leadToPayingRate={orgs.length > 0 ? Math.round((payingOrgs.length / orgs.length) * 100) : 0}
               />
             </div>
           </section>
@@ -1027,13 +1027,13 @@ export default async function AdminPage() {
           {/* Secao 5: Clientes */}
           <section id="clients" className="rounded-2xl overflow-hidden" style={{ background: 'var(--admin-bg-card)', backgroundImage: 'var(--admin-gradient-card)', border: '1px solid var(--admin-border-card)', boxShadow: 'var(--admin-shadow-md)' }} aria-labelledby="clients-heading">
             <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--admin-border-subtle)' }}>
-              <h2 id="clients-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Clientes ({clientOrgs.length})</h2>
+              <h2 id="clients-heading" className="font-semibold" style={{ color: 'var(--admin-text-heading)' }}>Organizações ({orgs.length})</h2>
               <div className="flex gap-2 text-xs flex-wrap">
                 <span style={{ color: 'var(--admin-success)' }} className="font-semibold">{payingOrgs.length} pagantes</span>
                 <span style={{ color: 'var(--admin-text-muted)' }}>|</span>
-                <span style={{ color: 'var(--admin-text-secondary)' }}>{freeOrgs.length} free</span>
+                <span style={{ color: 'var(--admin-text-secondary)' }}>{leadOrgs.length} leads</span>
                 <span style={{ color: 'var(--admin-text-muted)' }}>|</span>
-                <span style={{ color: 'var(--admin-text-secondary)' }}>{leadToPayingRate}% lead para pagante</span>
+                <span style={{ color: 'var(--admin-text-secondary)' }}>{orgs.length > 0 ? Math.round((payingOrgs.length / orgs.length) * 100) : 0}% conversão</span>
                 {cancelledOrgs.length > 0 && (
                   <>
                     <span style={{ color: 'var(--admin-text-muted)' }}>|</span>
@@ -1063,7 +1063,7 @@ export default async function AdminPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {clientOrgs.map((org, i) => {
+                    {orgs.map((org, i) => {
                       const scoreArr = scoresByOrg[org.id]
                       const current = scoreArr?.[0]
                       const previous = scoreArr?.[1]

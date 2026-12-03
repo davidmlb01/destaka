@@ -116,7 +116,7 @@ export function ScoreEvolutionChart({ data }: { data: ScorePoint[] }) {
 export function ConversionDonutChart({ payingOrgs, freeOrgs, cancelledOrgs, leadToPayingRate }: ConversionData) {
   const data = [
     { name: 'Pagantes', value: payingOrgs,   color: '#4ADE80' },
-    { name: 'Free',     value: freeOrgs,     color: '#235347' },
+    { name: 'Leads',    value: freeOrgs,     color: '#235347' },
     { name: 'Cancelados', value: cancelledOrgs, color: '#F87171' },
   ].filter(d => d.value > 0)
 
