@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { getAuthOrg } from '@/lib/api/with-auth'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
-import { decrypt } from '@/lib/crypto'
+import { getValidTokenForOrg } from '@/lib/google/token-refresh'
 
 function admin() {
   return createAdminSupa(
@@ -13,61 +13,16 @@ function admin() {
 }
 
 export async function GET() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const auth = await getAuthOrg()
+  if (auth.error) return auth.error
+  const { orgId } = auth
 
   const db = admin()
 
-  // Buscar org do usuario
-  const { data: prof } = await db
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
+  // Tenta validar e renovar o token (usa refresh_token automaticamente)
+  const validToken = await getValidTokenForOrg(db, orgId).catch(() => null)
 
-  if (!prof?.organization_id) {
-    return NextResponse.json({ gmb_token_invalid: true })
-  }
-
-  // Buscar token
-  const { data: tokenRow } = await db
-    .from('google_tokens')
-    .select('access_token, refresh_token')
-    .eq('organization_id', prof.organization_id)
-    .maybeSingle()
-
-  if (!tokenRow?.access_token) {
-    return NextResponse.json({ gmb_token_invalid: true })
-  }
-
-  // Tentar validar o access_token
-  let accessToken: string
-  try {
-    accessToken = decrypt(tokenRow.access_token)
-  } catch {
-    console.error('[users/status] Failed to decrypt access token')
-    return NextResponse.json({ gmb_token_invalid: true })
-  }
-
-  try {
-    const res = await fetch(
-      `https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=${accessToken}`,
-      { signal: AbortSignal.timeout(5000) }
-    )
-
-    if (res.ok) {
-      return NextResponse.json({ gmb_token_invalid: false })
-    }
-
-    // Token expirado, verificar se tem refresh_token para renovar
-    if (tokenRow.refresh_token) {
-      return NextResponse.json({ gmb_token_invalid: false })
-    }
-
-    return NextResponse.json({ gmb_token_invalid: true })
-  } catch {
-    // Timeout ou erro de rede, nao marcar como invalido
-    return NextResponse.json({ gmb_token_invalid: false })
-  }
+  return NextResponse.json({
+    gmb_token_invalid: !validToken,
+  })
 }
