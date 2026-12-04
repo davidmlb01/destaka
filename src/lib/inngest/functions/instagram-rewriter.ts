@@ -97,13 +97,23 @@ export const instagramRewriter = inngest.createFunction(
           status: 'ready',
         }).eq('id', post.id)
 
-        // Criar post na tabela posts
-        await db.from('posts').insert({
-          organization_id: post.organization_id,
-          content: rewrite.rewrittenCaption,
-          post_type: 'educativo',
-          status: 'pending',
-        })
+        // Criar post na tabela posts (apenas se não existir post com mesmo conteúdo para esta org)
+        const { count: dupCount } = await db
+          .from('posts')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', post.organization_id)
+          .eq('content', rewrite.rewrittenCaption)
+
+        if (!dupCount || dupCount === 0) {
+          await db.from('posts').insert({
+            organization_id: post.organization_id,
+            content: rewrite.rewrittenCaption,
+            post_type: 'educativo',
+            status: 'pending',
+          })
+        } else {
+          console.log(`[instagram-rewriter] Post duplicado ignorado para org ${post.organization_id}`)
+        }
 
         processed++
       })

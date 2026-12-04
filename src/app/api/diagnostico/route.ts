@@ -90,11 +90,15 @@ export async function GET() {
       .order('published_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // Conta apenas reviews que realmente precisam de resposta:
+    // rating <= 4 (criticas/neutras) OU tem comentario (5 estrelas com texto tambem merecem resposta)
+    // Reviews 5 estrelas sem texto sao ignoradas (nao precisam de resposta)
     supabase
       .from('reviews')
       .select('id', { count: 'exact', head: true })
       .eq('organization_id', orgId)
-      .is('response_text', null),
+      .is('response_text', null)
+      .or('rating.lte.4,comment.not.is.null'),
   ])
 
   // Score e categorias

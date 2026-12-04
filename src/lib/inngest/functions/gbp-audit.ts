@@ -79,14 +79,25 @@ export const gbpAudit = inngest.createFunction(
           return { org_id: orgId, status: 'skip', error: 'nenhuma conta GBP encontrada' }
         }
 
-        const accountName = accounts[0].name
-
+        // Buscar location na conta correta (pode ter multiplas accounts)
         let locations: Awaited<ReturnType<GBPClient['listLocations']>> = []
-        try {
-          locations = await gbp.listLocations(accountName)
-        } catch (err) {
-          console.error('[gbp-audit] listLocations error:', err instanceof Error ? err.message : err)
-          return { org_id: orgId, status: 'error', error: `falha ao listar locations GBP: ${err instanceof Error ? err.message : 'unknown'}` }
+        let accountName = accounts[0].name
+
+        for (const acct of accounts) {
+          try {
+            const acctLocations = await gbp.listLocations(acct.name)
+            if (existingLocationId && acctLocations.some(l => l.name === existingLocationId || existingLocationId.endsWith(l.name))) {
+              locations = acctLocations
+              accountName = acct.name
+              break
+            }
+            if (locations.length === 0 && acctLocations.length > 0) {
+              locations = acctLocations
+              accountName = acct.name
+            }
+          } catch (err) {
+            console.warn(`[gbp-audit] listLocations error para ${acct.name}:`, err instanceof Error ? err.message : err)
+          }
         }
 
         if (locations.length === 0) {

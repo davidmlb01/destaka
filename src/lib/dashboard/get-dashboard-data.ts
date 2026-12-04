@@ -46,58 +46,36 @@ export async function getDashboardData(orgId: string) {
   }
 
   const s = latestScore as Record<string, unknown> | null
-  const details = s?.details as Record<string, Record<string, number>> | null
 
-  const thirtyDaysAgoScore = new Date()
-  thirtyDaysAgoScore.setDate(thirtyDaysAgoScore.getDate() - 30)
+  // Usa o score canonico do banco (calculado pelo scorer unificado)
+  // Nao recomputa localmente para evitar divergencia com a pagina de diagnostico
+  const canonicalTotal = (s?.total as number) ?? 0
 
-  const [
-    postsResult,
-    responsesResult,
-    { data: totalReviewsData },
-    { data: orgServices },
-  ] = await Promise.all([
-    db.from('posts').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'published').gte('published_at', thirtyDaysAgoScore.toISOString()),
-    db.from('review_responses').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'published'),
-    db.from('organizations').select('google_review_count').eq('id', orgId).maybeSingle(),
-    db.from('organizations').select('services').eq('id', orgId).maybeSingle(),
-  ])
-
-  const realPostCount = postsResult.count ?? 0
-  let scorePostsReal = 0
-  if (realPostCount >= 4) scorePostsReal = 10
-  else if (realPostCount >= 2) scorePostsReal = 5
-  else if (realPostCount >= 1) scorePostsReal = 2
-
-  const services = (orgServices?.services as string[] | null) ?? []
-  let scoreServicosReal = 0
-  if (services.length >= 3) scoreServicosReal += 5
-  scoreServicosReal += details?.services?.services_desc ?? 0
-
-  const scoreAtributosReal = details?.attributes?.attributes ?? Math.min((s?.conversao as number) ?? 0, 5)
-
-  const catInfoBasica = Math.min((s?.gmb_completude as number) ?? 0, 25)
-  const catFotos = Math.min((gbpProfile?.photo_count ?? 0) * 2, 20)
+  // Categorias para exibicao no dashboard (lidas do banco, onde foram persistidas pelo scorer)
+  // gmb_completude = completude GMB (max 40)
+  // reputacao = reputacao (max 25)
+  // retencao = alcance_geo (max 15) — coluna legada
+  // visibilidade = keywords (max 15) — coluna legada
+  // conversao = conteudo/posts (max 10) — coluna legada
+  const catInfoBasica = (s?.gmb_completude as number) ?? 0
   const catAvaliacoes = (s?.reputacao as number) ?? 0
-  const catPosts = Math.min(scorePostsReal, 15)
-  const catServicos = Math.min(scoreServicosReal, 10)
-  const catAtributos = Math.min(scoreAtributosReal, 5)
-
-  const computedTotal = catInfoBasica + catFotos + catAvaliacoes + catPosts + catServicos + catAtributos
+  const catAlcanceGeo = (s?.retencao as number) ?? 0
+  const catKeywords = (s?.visibilidade as number) ?? 0
+  const catPosts = (s?.conversao as number) ?? 0
 
   const diagnostic = latestScore ? {
     id: (s?.id as string) ?? '',
-    score_total: computedTotal,
+    score_total: canonicalTotal,
     score_info_basica: catInfoBasica,
-    score_fotos: catFotos,
+    score_fotos: catAlcanceGeo,
     score_avaliacoes: catAvaliacoes,
     score_posts: catPosts,
-    score_servicos: catServicos,
-    score_atributos: catAtributos,
+    score_servicos: catKeywords,
+    score_atributos: 0,
     issues,
   } : null
 
-  const profileData = { ...profileBase, score: computedTotal }
+  const profileData = { ...profileBase, score: canonicalTotal }
 
   const mappedScoreHistory = (scoreHistory ?? []).map((sc: Record<string, unknown>) => ({
     score_total: (sc.total as number) ?? 0,

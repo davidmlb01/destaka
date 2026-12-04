@@ -1,59 +1,23 @@
 export const dynamic = 'force-dynamic'
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getAuthOrg } from '@/lib/api/with-auth'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
 
 const PAGE_SIZE = 20
 
-export async function GET(_req: NextRequest) {
-  const db = createAdminSupa(
+function adminDb() {
+  return createAdminSupa(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
+}
 
-  // Auth via admin: extrair token do cookie e validar
-  const cookieStore = await cookies()
-  const allCookies = cookieStore.getAll()
-  const accessToken = allCookies.find(c => c.name.includes('auth-token'))?.value
-    ?? allCookies.find(c => c.name.includes('access-token'))?.value
-
-  let userId: string | null = null
-
-  // Reconstruir o token do cookie Supabase (pode estar em chunks)
-  const sbCookies = allCookies
-    .filter(c => c.name.startsWith('sb-') && c.name.includes('auth-token'))
-    .sort((a, b) => a.name.localeCompare(b.name))
-
-  let fullToken = ''
-  if (sbCookies.length === 1) {
-    fullToken = sbCookies[0].value
-  } else if (sbCookies.length > 1) {
-    fullToken = sbCookies.map(c => c.value).join('')
-  }
-
-  if (fullToken) {
-    try {
-      const { data } = await db.auth.getUser(fullToken)
-      userId = data.user?.id ?? null
-    } catch { /* ignore */ }
-  }
-
-  if (!userId) {
-    return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-  }
-
-  // Resolver orgId
-  const { data: prof } = await db
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', userId)
-    .maybeSingle()
-
-  if (!prof?.organization_id) {
-    return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 })
-  }
-  const orgId = prof.organization_id
+export async function GET() {
+  const auth = await getAuthOrg()
+  if (auth.error) return auth.error
+  const { orgId } = auth
+  const db = adminDb()
 
   // Queries
   const { data: posts, count } = await db

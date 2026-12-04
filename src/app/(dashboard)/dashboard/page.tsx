@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { getDashboardContext } from '@/lib/dashboard/get-dashboard-context'
 import { getDashboardData } from '@/lib/dashboard/get-dashboard-data'
 import { DashboardContent } from '@/components/dashboard/DashboardContent'
@@ -18,11 +19,16 @@ export default async function DashboardPage({
   const params = await searchParams
   const checkoutStatus = params.checkout ?? null
 
-  if (!ctx.adminViewing && !ctx.isSubscriber && checkoutStatus !== 'success') {
+  // Verificar cookie httpOnly de curta duração setado pelo checkout API (5 min)
+  // Isso evita que qualquer pessoa use ?checkout=success como bypass público
+  const jar = await cookies()
+  const checkoutPending = jar.get('checkout_pending')?.value === '1'
+
+  if (!ctx.adminViewing && !ctx.isSubscriber && !checkoutPending) {
     redirect('/diagnostico')
   }
 
-  if (!ctx.adminViewing && !ctx.onboardingComplete && checkoutStatus !== 'success') {
+  if (!ctx.adminViewing && !ctx.onboardingComplete && !checkoutPending) {
     redirect('/onboarding')
   }
 

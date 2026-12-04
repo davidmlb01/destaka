@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { getAuthOrg } from '@/lib/api/with-auth'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { publishPost as zernioPublishPost } from '@/lib/zernio/client'
 import { geotagAndUpload } from '@/lib/media/geotag'
@@ -23,23 +23,12 @@ export async function POST(
   const { id: postId } = await params
   const body = await request.json().catch(() => ({})) as { content?: string }
   const editedContent = body.content?.trim() || null
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Sessão expirada. Faça login novamente.' }, { status: 401 })
+
+  const auth = await getAuthOrg()
+  if (auth.error) return auth.error
+  const { orgId } = auth
 
   const admin = adminDb()
-
-  const { data: professional } = await supabase
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!professional?.organization_id) {
-    return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 })
-  }
-
-  const orgId = professional.organization_id
 
   // Buscar post pendente
   const { data: post } = await admin

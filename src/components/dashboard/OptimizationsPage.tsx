@@ -41,6 +41,8 @@ interface OptimizationReport {
     examples: string[]
   }
   priority_order: string[]
+  // Secoes ja aplicadas pelo usuario — persistido no banco ao aplicar cada secao
+  applied_sections?: string[]
 }
 
 interface Props {
@@ -110,7 +112,7 @@ export function OptimizationsPage({
   const [appliedOpen, setAppliedOpen] = useState(false)
 
   const report = optimizationReport
-  const appliedSections = (report as unknown as Record<string, unknown>)?.applied_sections as string[] ?? []
+  const appliedSections: string[] = Array.isArray(report?.applied_sections) ? report.applied_sections : []
   const descVariants = appliedSections.includes('description') ? [] : (report?.description_variants ?? [])
   const catSuggestions = appliedSections.includes('categories') ? [] : (report?.category_suggestions ?? [])
   const attrSuggestions = appliedSections.includes('attributes') ? [] : (report?.attribute_suggestions ?? [])

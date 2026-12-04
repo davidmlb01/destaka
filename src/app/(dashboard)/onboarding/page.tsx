@@ -162,13 +162,18 @@ export default function OnboardingPage() {
   const [improvementCount, setImprovementCount] = useState(0)
   const [autoCount, setAutoCount] = useState(0)
 
-  // Dispara evento de purchase uma única vez (pós-Stripe)
+  // Dispara evento de purchase uma unica vez, apenas quando vindo do Stripe (checkout=success)
+  // sessionStorage evita duplicacao em reloads dentro da mesma sessao do browser
   const purchaseTracked = useRef(false)
   useEffect(() => {
-    if (!purchaseTracked.current) {
-      trackPurchase()
-      purchaseTracked.current = true
-    }
+    if (purchaseTracked.current) return
+    const isCheckoutSuccess = new URLSearchParams(window.location.search).get('checkout') === 'success'
+    if (!isCheckoutSuccess) return
+    const sessionKey = 'destaka_purchase_tracked'
+    if (sessionStorage.getItem(sessionKey)) return
+    trackPurchase()
+    sessionStorage.setItem(sessionKey, '1')
+    purchaseTracked.current = true
   }, [])
 
   // Fetch prefill data from existing org

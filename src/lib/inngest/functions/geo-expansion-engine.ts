@@ -214,7 +214,9 @@ Responda APENAS com a nova descricao, sem aspas.`
                 })
 
                 if (res.ok) {
-                  await db.from('gbp_profiles').update({ description: newDesc }).eq('organization_id', orgId)
+                  await db.from('gbp_profiles').update({ description: newDesc })
+                    .eq('organization_id', orgId)
+                    .eq('location_id', locationName)
                   actionsTaken.push({ type: 'description', detail: `Regioes adicionadas: ${missingRegions.join(', ')}` })
                 }
               }

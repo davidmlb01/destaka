@@ -14,22 +14,23 @@ interface DashboardData {
   specialty: string | null
 }
 
+// Mapeia campos de audit_report para cada categoria do scorer
 const FIELD_MAP: Record<string, string[]> = {
-  info: ['name', 'phone', 'address', 'hours', 'website', 'category'],
-  photos: ['logo', 'space_photos', 'total_photos', 'cover'],
-  reviews: ['reviews_count', 'rating', 'reply_rate'],
-  posts: ['posts', 'post_recency'],
-  services: ['services_count', 'services_desc'],
-  attributes: ['attributes'],
+  info: ['name', 'phone', 'address', 'hours', 'website', 'category', 'description', 'attributes', 'categories', 'fotos'],
+  photos: ['geo', 'location', 'region'],
+  reviews: ['reviews_count', 'rating', 'reply_rate', 'review_response'],
+  posts: ['keywords', 'impressions', 'visibility'],
+  services: ['posts', 'post_recency', 'services_count', 'services_desc'],
 }
 
+// Categorias alinhadas com o scorer unificado (score-calculator.ts)
+// gmb_completude (40) | reputacao (25) | alcance_geo (15) | keywords (15) | conteudo (10)
 const CATEGORY_META = [
-  { key: 'info', label: 'Informações Básicas', max: 25, scoreField: 'score_info_basica' },
-  { key: 'photos', label: 'Fotos', max: 20, scoreField: 'score_fotos' },
+  { key: 'info', label: 'Completude do Perfil', max: 40, scoreField: 'score_info_basica' },
   { key: 'reviews', label: 'Avaliações', max: 25, scoreField: 'score_avaliacoes' },
-  { key: 'posts', label: 'Posts', max: 15, scoreField: 'score_posts' },
-  { key: 'services', label: 'Serviços', max: 10, scoreField: 'score_servicos' },
-  { key: 'attributes', label: 'Atributos', max: 5, scoreField: 'score_atributos' },
+  { key: 'photos', label: 'Alcance Geográfico', max: 15, scoreField: 'score_fotos' },
+  { key: 'posts', label: 'Palavras-chave', max: 15, scoreField: 'score_posts' },
+  { key: 'services', label: 'Conteúdo / Posts', max: 10, scoreField: 'score_servicos' },
 ]
 
 export type { DashboardData }

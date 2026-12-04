@@ -158,7 +158,16 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await stripe.checkout.sessions.create(checkoutParams)
-    return NextResponse.json({ url: session.url })
+    const response = NextResponse.json({ url: session.url })
+    // Cookie de curta duração para validar o redirect pós-checkout sem depender de query param público
+    response.cookies.set('checkout_pending', '1', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 300, // 5 minutos
+      path: '/',
+    })
+    return response
   } catch (e) {
     console.error('[stripe/checkout] Erro ao criar sessão:', e instanceof Error ? e.message : e)
     return NextResponse.json({ error: 'Erro ao iniciar pagamento. Tente novamente.' }, { status: 502 })
