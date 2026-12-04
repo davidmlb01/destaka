@@ -1,13 +1,20 @@
 export const dynamic = 'force-dynamic'
 
 import { getAuthOrg, privateJson } from '@/lib/api/with-auth'
-
+import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { isActiveSubscriber } from '@/lib/subscription'
+
+function adminDb() {
+  return createAdminSupa(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+}
 
 export async function GET() {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { orgId, supabase } = auth
+  const { orgId } = auth
 
   // Paywall: nao-assinantes recebem flag, nao dados completos
   const subscribed = await isActiveSubscriber(orgId)
@@ -15,8 +22,9 @@ export async function GET() {
     return privateJson({ paywall: true })
   }
 
-  // Buscar snapshot mais recente
-  const { data: snapshot } = await supabase
+  // Buscar snapshot mais recente (admin client bypassa RLS para admin view-as)
+  const db = adminDb()
+  const { data: snapshot } = await db
     .from('geo_snapshots')
     .select('center_lat, center_lng, radius_km, regions, week_start')
     .eq('org_id', orgId)
