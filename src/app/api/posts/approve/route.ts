@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 
 // Aprova e publica um post pendente via Zernio (modo manual) ou rejeita
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { getAuthOrg } from '@/lib/api/with-auth'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { publishPost as zernioPublishPost } from '@/lib/zernio/client'
 import { z } from 'zod'
@@ -17,9 +17,9 @@ function createServiceClient() {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const auth = await getAuthOrg()
+  if (auth.error) return auth.error
+  const { orgId } = auth
 
   const parsed = PostIdSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'post_id inválido' }, { status: 400 })
@@ -27,21 +27,11 @@ export async function POST(request: NextRequest) {
 
   const admin = createServiceClient()
 
-  const { data: professional } = await supabase
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!professional?.organization_id) {
-    return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 })
-  }
-
   const { data: post } = await admin
     .from('posts')
     .select('id, content, image_url, organization_id')
     .eq('id', post_id)
-    .eq('organization_id', professional.organization_id)
+    .eq('organization_id', orgId)
     .eq('status', 'pending')
     .maybeSingle()
 
@@ -51,7 +41,7 @@ export async function POST(request: NextRequest) {
   const { data: org } = await admin
     .from('organizations')
     .select('zernio_account_id')
-    .eq('id', professional.organization_id)
+    .eq('id', orgId)
     .maybeSingle()
 
   if (!org?.zernio_account_id) {
@@ -84,9 +74,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const auth = await getAuthOrg()
+  if (auth.error) return auth.error
+  const { orgId } = auth
 
   const parsed = PostIdSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'post_id inválido' }, { status: 400 })
@@ -94,21 +84,11 @@ export async function DELETE(request: NextRequest) {
 
   const admin = createServiceClient()
 
-  const { data: professional } = await supabase
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!professional?.organization_id) {
-    return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 })
-  }
-
   await admin
     .from('posts')
     .update({ status: 'rejected' })
     .eq('id', post_id)
-    .eq('organization_id', professional.organization_id)
+    .eq('organization_id', orgId)
     .eq('status', 'pending')
 
   return NextResponse.json({ status: 'rejected' })

@@ -13,13 +13,30 @@ export default async function ConfiguracoesPage() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
-  const { data: tokenRow } = await db
-    .from('google_tokens')
-    .select('access_token')
-    .eq('organization_id', ctx.orgId)
-    .maybeSingle()
+  const [{ data: tokenRow }, { data: orgRow }] = await Promise.all([
+    db
+      .from('google_tokens')
+      .select('access_token')
+      .eq('organization_id', ctx.orgId)
+      .maybeSingle(),
+    db
+      .from('organizations')
+      .select('subscription_status')
+      .eq('id', ctx.orgId)
+      .maybeSingle(),
+  ])
 
   const tokenInvalid = !tokenRow?.access_token
+
+  const subStatus = (orgRow as Record<string, unknown> | null)?.subscription_status as string | null
+  let planLabel: string
+  if (subStatus === 'active' || subStatus === 'trialing') {
+    planLabel = 'Profissional (R$197/mês)'
+  } else if (subStatus === 'canceled' || subStatus === 'cancelled') {
+    planLabel = 'Cancelado'
+  } else {
+    planLabel = 'Sem assinatura'
+  }
 
   return (
     <div className="px-6 py-8 max-w-2xl">
@@ -32,7 +49,7 @@ export default async function ConfiguracoesPage() {
         </p>
       </div>
       <ConfiguracoesContent
-        plan={ctx.isSubscriber ? 'pro' : 'free'}
+        plan={planLabel}
         tokenInvalid={tokenInvalid}
         userEmail={ctx.user.email}
       />

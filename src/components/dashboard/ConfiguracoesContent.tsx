@@ -72,8 +72,8 @@ export function ConfiguracoesContent({ plan, tokenInvalid, userEmail }: Props) {
       <Section title="Conta">
         <p className="text-sm mb-1" style={{ color: 'var(--text-tertiary)' }}>{userEmail}</p>
         <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          Plano: <span style={{ color: plan === 'free' ? 'rgba(255,255,255,0.45)' : '#4ADE80', fontWeight: 600 }}>
-            {plan === 'free' ? 'Gratuito' : 'Ativo'}
+          Plano: <span style={{ color: plan.startsWith('Profissional') ? '#4ADE80' : 'rgba(255,255,255,0.45)', fontWeight: 600 }}>
+            {plan}
           </span>
         </p>
       </Section>

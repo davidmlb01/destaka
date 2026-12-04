@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { replyToReview as zernioReplyToReview } from '@/lib/zernio/client'
+import { getAuthOrg } from '@/lib/api/with-auth'
 import { z } from 'zod'
 
 function adminDb() {
@@ -25,28 +25,16 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: reviewId } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const auth = await getAuthOrg()
+  if (auth.error) return auth.error
+  const { orgId } = auth
 
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
   const { reply, action } = parsed.data
 
   const admin = adminDb()
-
-  // Resolve user -> org
-  const { data: professional } = await supabase
-    .from('professionals')
-    .select('organization_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!professional?.organization_id) {
-    return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 })
-  }
-
-  const orgId = professional.organization_id
 
   if (action === 'ignore') {
     // Marca review_response como rejected
