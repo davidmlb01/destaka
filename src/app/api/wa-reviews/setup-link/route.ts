@@ -65,6 +65,7 @@ export async function POST() {
           failure_redirect_url: `${appUrl}/dashboard/whatsapp?connected=false`,
           meta_billing_mode: 'partner_managed',
           provision_phone_number: false,
+          allowed_connection_types: ['coexistence'],
           language: 'pt_BR',
           theme_config: {
             primary_color: '#14B8A6',
