@@ -155,8 +155,16 @@ export const competitorMonitor = inngest.createFunction(
           photo_count?: number
         } | null
 
-        // Usar google_review_count como fallback quando audit_report não tem review_count
-        const ownReviewCount = auditReport?.review_count ?? (org as Record<string, unknown>).google_review_count as number ?? 0
+        // Contagem real de reviews na tabela (fonte de verdade)
+        const { count: realReviewCount } = await db
+          .from('reviews')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', orgId)
+        const ownReviewCount = Math.max(
+          realReviewCount ?? 0,
+          auditReport?.review_count ?? 0,
+          (org as Record<string, unknown>).google_review_count as number ?? 0
+        )
 
         const benchmark = await analyzeCompetitors({
           ownName: org.name,
