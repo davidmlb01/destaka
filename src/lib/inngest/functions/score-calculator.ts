@@ -166,7 +166,35 @@ export const scoreCalculator = inngest.createFunction(
         const scoreAtributosRaw = latestDetails?.attributes?.attributes ?? Math.min(legacy.conversao, 5)
         const catAtributos = Math.min(scoreAtributosRaw, 5)
 
-        const computedTotal = catInfoBasica + catFotos + catAvaliacoes + catPosts + catServicos + catAtributos
+        const rawTotal = catInfoBasica + catFotos + catAvaliacoes + catPosts + catServicos + catAtributos
+
+        // Cap baseado no ranking: score so chega a 100 se for 1o lugar
+        // Perfil 100% otimizado sem ser 1o = falsa sensacao de "missao cumprida"
+        const { data: primaryKw } = await db
+          .from('ranking_keywords')
+          .select('id')
+          .eq('organization_id', orgId)
+          .eq('is_primary', true)
+          .maybeSingle()
+        let rankingCap = 100
+        if (primaryKw) {
+          const { data: latestPos } = await db
+            .from('ranking_positions')
+            .select('position')
+            .eq('keyword_id', primaryKw.id)
+            .order('snapshot_date', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+          if (latestPos?.position) {
+            const pos = latestPos.position
+            if (pos === 1) rankingCap = 100
+            else if (pos === 2) rankingCap = 95
+            else if (pos === 3) rankingCap = 90
+            else if (pos <= 5) rankingCap = 85
+            else rankingCap = 80
+          }
+        }
+        const computedTotal = Math.min(rawTotal, rankingCap)
 
         // Persiste snapshot (upsert para evitar duplicatas no mesmo dia)
         const snapshotDate = today.toISOString().split('T')[0]
