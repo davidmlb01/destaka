@@ -98,6 +98,13 @@ export const scoreCalculator = inngest.createFunction(
         const googleCount = (orgData as Record<string, unknown> | null)?.google_review_count as number | null
         const orgServices = ((orgData as Record<string, unknown> | null)?.services as string[] | null) ?? []
         const reviewCount = Math.max(reviewList.length, googleCount ?? 0)
+
+        // Manter google_review_count sincronizado com contagem real
+        if (reviewList.length > (googleCount ?? 0)) {
+          await db.from('organizations')
+            .update({ google_review_count: reviewList.length })
+            .eq('id', orgId)
+        }
         const avgRating = reviewList.length > 0
           ? reviewList.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / reviewList.length
           : 0
