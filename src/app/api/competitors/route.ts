@@ -1,14 +1,23 @@
 export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
+import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { getAuthOrg, privateJson } from '@/lib/api/with-auth'
+
+function adminDb() {
+  return createAdminSupa(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+}
 
 export async function POST() {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { orgId, supabase } = auth
+  const { orgId } = auth
+  const db = adminDb()
 
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from('competitors')
     .select('id')
     .eq('organization_id', orgId)
@@ -22,23 +31,24 @@ export async function POST() {
 export async function GET() {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { orgId, supabase } = auth
+  const { orgId } = auth
+  const db = adminDb()
 
   const [
     { data: competitors },
     { data: org },
     { data: gbp },
   ] = await Promise.all([
-    supabase
+    db
       .from('competitors')
       .select('id, place_id, name, avg_rating, review_count, address, photo_count, categories, has_website, benchmark_data, last_tracked_at')
       .eq('organization_id', orgId),
-    supabase
+    db
       .from('organizations')
       .select('name')
       .eq('id', orgId)
       .maybeSingle(),
-    supabase
+    db
       .from('gbp_profiles')
       .select('id, audit_report')
       .eq('organization_id', orgId)

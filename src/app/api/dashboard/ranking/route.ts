@@ -1,14 +1,23 @@
 export const dynamic = 'force-dynamic'
 
+import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { getAuthOrg, privateJson } from '@/lib/api/with-auth'
+
+function adminDb() {
+  return createAdminSupa(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+}
 
 export async function GET() {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { orgId, supabase } = auth
+  const { orgId } = auth
+  const db = adminDb()
 
   // Keywords com posicao mais recente
-  const { data: keywords } = await supabase
+  const { data: keywords } = await db
     .from('ranking_keywords')
     .select('id, keyword, is_primary, source')
     .eq('organization_id', orgId)
@@ -20,7 +29,7 @@ export async function GET() {
 
   // Posicoes mais recentes para cada keyword
   const keywordIds = keywords.map(k => k.id)
-  const { data: positions } = await supabase
+  const { data: positions } = await db
     .from('ranking_positions')
     .select('keyword_id, position, total_results, top_competitor_name, top_competitor_reviews, snapshot_date')
     .in('keyword_id', keywordIds)
