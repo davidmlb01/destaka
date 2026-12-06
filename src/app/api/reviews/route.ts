@@ -1,15 +1,23 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { getAuthOrg, privateJson } from '@/lib/api/with-auth'
-import { createClient } from '@/lib/supabase/server'
+
+function adminDb() {
+  return createAdminSupa(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+}
 
 const PAGE_SIZE = 10
 
 export async function GET(request: NextRequest) {
   const auth = await getAuthOrg()
   if (auth.error) return auth.error
-  const { orgId, supabase } = auth
+  const { orgId } = auth
+  const supabase = adminDb()
   const { searchParams } = new URL(request.url)
   const filter = searchParams.get('filter') ?? 'all'
   const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10))
@@ -59,7 +67,7 @@ export async function GET(request: NextRequest) {
         negativeCount: 0,
         page,
         pageSize: PAGE_SIZE,
-        profile: await getProfile(supabase, orgId),
+        profile: await getProfile(orgId),
       })
     }
   }
@@ -140,19 +148,20 @@ export async function GET(request: NextRequest) {
     negativeCount: negativeCount ?? 0,
     page,
     pageSize: PAGE_SIZE,
-    profile: await getProfile(supabase, orgId),
+    profile: await getProfile(orgId),
   })
 }
 
-async function getProfile(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
+async function getProfile(orgId: string) {
+  const db = adminDb()
   const [{ data: org }, { data: gbp }] = await Promise.all([
-    supabase.from('organizations').select('name, specialty').eq('id', orgId).maybeSingle(),
-    supabase.from('gbp_profiles').select('id').eq('organization_id', orgId).maybeSingle(),
+    db.from('organizations').select('name, specialty').eq('id', orgId).maybeSingle(),
+    db.from('gbp_profiles').select('id').eq('organization_id', orgId).maybeSingle(),
   ])
 
   return {
-    id: gbp?.id ?? orgId,
-    name: org?.name ?? 'Meu Perfil',
-    category: org?.specialty ?? '',
+    id: (gbp?.id as string) ?? orgId,
+    name: (org?.name as string) ?? 'Meu Perfil',
+    category: (org?.specialty as string) ?? '',
   }
 }
