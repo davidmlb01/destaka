@@ -363,13 +363,13 @@ export function OptimizationsPage({
             <span style={{ color: 'var(--text-muted)' }}>{'\u2192'}</span>
             <span className="text-sm" style={{ color: 'var(--text-tertiary)' }}>Score projetado:</span>
             <span className="font-display font-bold text-lg" style={{ color: '#4ADE80' }}>
-              {currentScore + boost}
+              {Math.min(currentScore + boost, 100)}
             </span>
             <span
               className="text-xs font-bold px-2 py-0.5 rounded-lg"
               style={{ background: 'rgba(74,222,128,0.12)', color: '#4ADE80' }}
             >
-              +{boost} pts
+              +{Math.min(boost, 100 - currentScore)} pts
             </span>
           </div>
         </div>

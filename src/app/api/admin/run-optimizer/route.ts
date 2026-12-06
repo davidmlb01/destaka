@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const [{ data: org }, { data: profile }] = await Promise.all([
     db.from('organizations').select('name, specialty').eq('id', orgId).maybeSingle(),
     db.from('gbp_profiles')
-      .select('location_id, description, categories, services, address, audit_report')
+      .select('location_id, description, categories, services, address, audit_report, optimization_report')
       .eq('organization_id', orgId)
       .order('last_synced_at', { ascending: false })
       .limit(1)
@@ -102,15 +102,24 @@ export async function POST(req: NextRequest) {
       keywordOpportunities,
     })
 
+    // Preservar applied_sections e rejected_sections do report anterior
+    const oldReport = profile.optimization_report as Record<string, unknown> | null
+    const mergedReport = {
+      ...report,
+      applied_sections: (oldReport?.applied_sections as string[]) ?? [],
+      rejected_sections: (oldReport?.rejected_sections as string[]) ?? [],
+    }
+
     await db
       .from('gbp_profiles')
-      .update({ optimization_report: report })
+      .update({ optimization_report: mergedReport })
       .eq('organization_id', orgId)
       .eq('location_id', profile.location_id)
 
-    // Auto-apply descricao SEO
+    // Auto-apply descricao SEO APENAS se descricao nunca foi aplicada/rejeitada
+    const alreadyHandled = mergedReport.applied_sections.includes('description') || mergedReport.rejected_sections.includes('description')
     const seoDesc = report.description_variants?.find(v => v.focus === 'seo')
-    if (seoDesc?.text && seoDesc.text.length >= 100) {
+    if (!alreadyHandled && seoDesc?.text && seoDesc.text.length >= 100) {
       await db.from('gbp_profiles')
         .update({ description: seoDesc.text })
         .eq('organization_id', orgId)
