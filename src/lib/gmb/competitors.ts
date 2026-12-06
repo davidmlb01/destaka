@@ -10,6 +10,51 @@ import { extractReviewKeywords } from './competitive-analyzer'
 import { getEngineContext } from '@/lib/vertical-vocab'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+// Types genéricos da Places API que todo negócio tem (não são categorias GBP reais)
+const GENERIC_PLACE_TYPES = new Set([
+  'establishment', 'point_of_interest', 'health', 'political',
+  'locality', 'geocode', 'premise', 'street_address', 'route',
+  'floor', 'sublocality', 'sublocality_level_1', 'sublocality_level_2',
+  'administrative_area_level_1', 'administrative_area_level_2',
+  'administrative_area_level_3', 'country', 'postal_code',
+  'neighborhood', 'colloquial_area', 'natural_feature',
+])
+
+// Mapa de types Places API para nomes em português
+const TYPE_TO_PT: Record<string, string> = {
+  physiotherapist: 'Fisioterapeuta',
+  doctor: 'Médico',
+  dentist: 'Dentista',
+  hospital: 'Hospital',
+  pharmacy: 'Farmácia',
+  veterinary_care: 'Veterinário',
+  lawyer: 'Advogado',
+  accounting: 'Contabilidade',
+  spa: 'Spa',
+  gym: 'Academia',
+  beauty_salon: 'Salão de Beleza',
+  hair_care: 'Cabeleireiro',
+  real_estate_agency: 'Imobiliária',
+  restaurant: 'Restaurante',
+  cafe: 'Café',
+  bakery: 'Padaria',
+  pet_store: 'Pet Shop',
+  store: 'Loja',
+  shopping_mall: 'Shopping',
+  school: 'Escola',
+  university: 'Universidade',
+  church: 'Igreja',
+  lodging: 'Hospedagem',
+  insurance_agency: 'Seguradora',
+  travel_agency: 'Agência de Viagens',
+}
+
+function filterPlacesTypes(types: string[]): string[] {
+  return types
+    .filter(t => !GENERIC_PLACE_TYPES.has(t))
+    .map(t => TYPE_TO_PT[t] ?? t.replace(/_/g, ' '))
+}
+
 export interface Competitor {
   id: string
   profile_id: string
@@ -213,7 +258,7 @@ export async function discoverCompetitors(
           review_count: details.user_ratings_total ?? 0,
           address: details.formatted_address,
           photo_count: details.photos?.length ?? 0,
-          categories: details.types ?? [],
+          categories: filterPlacesTypes(details.types ?? []),
           has_website: !!details.website,
           description: null, // Places API nao retorna descricao de terceiros
           last_tracked_at: new Date().toISOString(),

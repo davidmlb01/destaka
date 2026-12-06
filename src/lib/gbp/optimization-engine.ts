@@ -74,7 +74,14 @@ export async function generateOptimizations(params: {
   const criticalGaps = auditReport.gaps.filter((g: AuditGap) => sev(g) === 'critico' || sev(g) === 'critical' || sev(g) === 'high')
   const importantGaps = auditReport.gaps.filter((g: AuditGap) => sev(g) === 'importante' || sev(g) === 'medium' || sev(g) === 'warning')
 
+  // Filtrar types genéricos da Places API que não são categorias GBP reais
+  const GENERIC_TYPES = new Set([
+    'establishment', 'point_of_interest', 'health', 'political',
+    'locality', 'geocode', 'premise', 'street_address', 'route',
+    'floor', 'sublocality', 'neighborhood', 'country', 'postal_code',
+  ])
   const allCompetitorCats = [...new Set(competitorCategories.flat())]
+    .filter(c => !GENERIC_TYPES.has(c))
   const missingFromCompetitors = allCompetitorCats.filter(
     c => !currentCategories.some(cc => cc.toLowerCase().includes(c.toLowerCase()))
   )
