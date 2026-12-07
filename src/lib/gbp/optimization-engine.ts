@@ -206,9 +206,10 @@ Retorne APENAS o JSON, sem texto adicional.`
       }
     }
   } catch (err) {
-    console.error('[optimization-engine] LLM falhou, usando fallback:', err instanceof Error ? err.message : err)
+    console.error('[optimization-engine] LLM ERRO:', err instanceof Error ? `${err.message}\n${err.stack}` : err)
   }
 
+  console.warn('[optimization-engine] Usando fallback para', professionalName, 'em', city)
   return getFallbackReport(specialty, city, neighborhood ?? '', currentDescription, missingFromCompetitors, ctx)
 }
 

@@ -147,7 +147,8 @@ export async function POST(req: NextRequest) {
       competitor_gaps: report.competitor_gaps?.length ?? 0,
     })
   } catch (err) {
-    console.error('[run-optimizer] Erro:', err)
-    return NextResponse.json({ error: 'Erro interno ao executar otimizador' }, { status: 500 })
+    const errDetail = err instanceof Error ? `${err.message}\n${err.stack}` : String(err)
+    console.error('[run-optimizer] Erro:', errDetail)
+    return NextResponse.json({ error: 'Erro interno ao executar otimizador', detail: errDetail.slice(0, 500) }, { status: 500 })
   }
 }
