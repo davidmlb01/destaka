@@ -49,6 +49,22 @@ export async function GET() {
     byName.get(s.name)!.push({ date: s.snapshot_date, count: s.review_count })
   }
 
+  // Sanitizar series: remover pontos com count=0 no inicio se ha pontos posteriores > 0
+  // (corrige snapshots historicos com dados errados antes dos fixes de sync)
+  for (const [name, points] of byName.entries()) {
+    const hasNonZero = points.some(p => p.count > 0)
+    if (hasNonZero) {
+      const cleaned = points.filter((p, i) => {
+        if (p.count > 0) return true
+        // Manter zero se todos os pontos seguintes tambem sao zero (negocio real sem reviews)
+        return !points.slice(i + 1).some(next => next.count > 0)
+      })
+      if (cleaned.length !== points.length) {
+        byName.set(name, cleaned)
+      }
+    }
+  }
+
   // Montar series: self primeiro, depois concorrentes (top 3 por review_count atual)
   const series: { name: string; isSelf: boolean; data: { date: string; count: number }[] }[] = []
 

@@ -3,6 +3,43 @@
 
 import { getEngineContext } from '@/lib/vertical-vocab'
 
+// Types genéricos que todo negocio tem (nunca filtrar por eles)
+const GENERIC_PLACE_TYPES = new Set([
+  'establishment', 'point_of_interest', 'health', 'political',
+  'locality', 'geocode', 'premise', 'street_address', 'route',
+  'floor', 'sublocality', 'sublocality_level_1', 'sublocality_level_2',
+  'store', 'food',
+])
+
+// Types relevantes por vertical (usado para filtro pos-busca)
+const RELEVANT_TYPES_BY_VERTICAL: Record<string, Set<string>> = {
+  health: new Set([
+    'physiotherapist', 'doctor', 'dentist', 'hospital', 'spa',
+    'health', 'drugstore', 'pharmacy',
+  ]),
+  veterinary_care: new Set([
+    'veterinary_care', 'pet_store',
+  ]),
+  lawyer: new Set([
+    'lawyer', 'courthouse',
+  ]),
+  accounting: new Set([
+    'accounting',
+  ]),
+  real_estate_agency: new Set([
+    'real_estate_agency',
+  ]),
+  gym: new Set([
+    'gym',
+  ]),
+  beauty_salon: new Set([
+    'beauty_salon', 'hair_care', 'spa',
+  ]),
+  restaurant: new Set([
+    'restaurant', 'cafe', 'bakery', 'bar', 'meal_delivery', 'meal_takeaway',
+  ]),
+}
+
 export interface PlaceResult {
   place_id: string
   name: string
@@ -64,7 +101,10 @@ export class PlacesClient {
       throw new Error(`Places API status: ${data.status}`)
     }
 
-    return data.results ?? []
+    const results = data.results ?? []
+
+    // Filtro pos-busca: remover negocios irrelevantes para a vertical
+    return PlacesClient.filterByVertical(results, type)
   }
 
   async getDetails(placeId: string): Promise<PlaceDetails | null> {
@@ -90,6 +130,21 @@ export class PlacesClient {
     return results.filter(r => {
       const rName = r.name.toLowerCase().trim()
       return !rName.includes(normalized) && !normalized.includes(rName)
+    })
+  }
+
+  // Filtra resultados por vertical: mantem apenas negocios com pelo menos 1 type relevante
+  // Se a vertical nao tem mapa de types (ex: 'establishment'), aceita tudo (nao filtra)
+  static filterByVertical(results: PlaceResult[], placesSearchType: string): PlaceResult[] {
+    const relevantTypes = RELEVANT_TYPES_BY_VERTICAL[placesSearchType]
+    if (!relevantTypes) return results // vertical desconhecida, nao filtra
+
+    return results.filter(r => {
+      const meaningfulTypes = (r.types ?? []).filter(t => !GENERIC_PLACE_TYPES.has(t))
+      // Se o lugar so tem types genericos, manter (Places API retornou por keyword match)
+      if (meaningfulTypes.length === 0) return true
+      // Manter se pelo menos 1 type relevante para a vertical
+      return meaningfulTypes.some(t => relevantTypes.has(t))
     })
   }
 }

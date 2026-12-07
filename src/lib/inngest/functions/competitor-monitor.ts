@@ -5,6 +5,7 @@ import { createClient as createAdminSupa } from '@supabase/supabase-js'
 import { inngest } from '../client'
 import { PlacesClient } from '@/lib/google/places-client'
 import { analyzeCompetitors, type CompetitorSnapshot } from '@/lib/gbp/competitor-engine'
+import { filterPlacesTypes } from '@/lib/google/places-utils'
 
 function admin() {
   return createAdminSupa(
@@ -125,7 +126,7 @@ export const competitorMonitor = inngest.createFunction(
           organization_id: orgId,
           name: c.name,
           place_id: c.place_id,
-          categories: c.types ?? [],
+          categories: filterPlacesTypes(c.types ?? []),
           review_count: c.user_ratings_total ?? 0,
           avg_rating: c.rating ?? null,
           last_tracked_at: new Date().toISOString(),

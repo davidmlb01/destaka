@@ -164,8 +164,8 @@ export function ReviewVelocityChart() {
                 : p.weeksToOvertake === 0
                   ? 'Você já está à frente'
                   : p.weeksToOvertake <= 4
-                    ? `~${p.weeksToOvertake} semanas`
-                    : `~${Math.round(p.weeksToOvertake / 4.3)} meses`
+                    ? `Ultrapassar em ~${p.weeksToOvertake} semanas`
+                    : `Ultrapassar em ~${Math.round(p.weeksToOvertake / 4.3)} meses`
 
               const color = p.weeksToOvertake === 0
                 ? '#4ADE80'
@@ -174,12 +174,14 @@ export function ReviewVelocityChart() {
                   : 'var(--text-muted)'
 
               return (
-                <div key={p.competitorName} className="flex items-center justify-between">
-                  <span className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
-                    {p.competitorName.split(' ').slice(0, 3).join(' ')}
-                    <span style={{ color: 'var(--text-muted)' }}> ({p.competitorCount} avaliações, {p.gap > 0 ? `+${p.gap}` : p.gap} vs você)</span>
+                <div key={p.competitorName} className="flex items-center justify-between gap-3">
+                  <span className="text-[12px] min-w-0" style={{ color: 'var(--text-tertiary)' }}>
+                    <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      {p.competitorName}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)' }}> · {p.competitorCount} avaliações ({p.gap > 0 ? `+${p.gap}` : p.gap})</span>
                   </span>
-                  <span className="text-[12px] font-medium" style={{ color }}>
+                  <span className="text-[12px] font-medium whitespace-nowrap" style={{ color }}>
                     {timeText}
                   </span>
                 </div>
