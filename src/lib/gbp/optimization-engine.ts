@@ -182,13 +182,29 @@ Retorne APENAS o JSON, sem texto adicional.`
       console.error('[optimization-engine]', _fallbackReason)
     }
     if (jsonMatch) {
-      // Repair JSON comum de LLM: trailing commas, comentarios
-      const cleanJson = jsonMatch[0]
+      // Repair JSON comum de LLM: trailing commas, comentarios, control chars
+      let cleanJson = jsonMatch[0]
         .replace(/,\s*([\]}])/g, '$1')       // trailing commas
         .replace(/\/\/[^\n]*/g, '')           // single-line comments
         .replace(/\/\*[\s\S]*?\*\//g, '')     // multi-line comments
         .replace(/[\x00-\x1F\x7F]/g, (c) => c === '\n' || c === '\r' || c === '\t' ? c : '') // control chars
-      const parsed = JSON.parse(cleanJson) as Omit<OptimizationReport, 'generated_at'>
+
+      let parsed: Omit<OptimizationReport, 'generated_at'>
+      try {
+        parsed = JSON.parse(cleanJson)
+      } catch {
+        // Segunda tentativa: extrair campos individualmente com regex mais agressivo
+        // Escapar newlines dentro de strings JSON
+        cleanJson = cleanJson.replace(/"([^"]*(?:\\.[^"]*)*)"/g, (match) => {
+          return match.replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')
+        })
+        try {
+          parsed = JSON.parse(cleanJson)
+        } catch (e2) {
+          _fallbackReason = `JSON repair falhou: ${e2 instanceof Error ? e2.message : e2}. JSON (pos 5500-5700): ${cleanJson.substring(5500, 5700)}`
+          throw e2
+        }
+      }
 
       // Adiciona char_count nas descrições
       const variants: DescriptionVariant[] = (parsed.description_variants ?? []).map(v => ({
