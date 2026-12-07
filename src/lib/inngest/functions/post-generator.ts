@@ -139,21 +139,38 @@ export const postGenerator = inngest.createFunction(
 
         const address = profile?.address as { locality?: string; sublocality?: string; formattedAddress?: string; addressLines?: string[] } | null
         const city = address?.locality ?? 'Brasil'
-        // Extrair bairro principal do endereco (tenta sublocality, formattedAddress, addressLines)
-        const knownBairros = ['Copacabana', 'Ipanema', 'Leblon', 'Botafogo', 'Flamengo', 'Leme', 'Urca', 'Catete', 'Laranjeiras', 'Humaitá', 'Lagoa', 'Jardim Botânico', 'Gávea', 'São Conrado', 'Tijuca', 'Centro']
         const fullAddress = address?.formattedAddress ?? (address?.addressLines ?? []).join(', ')
-        const neighborhood = address?.sublocality
-          ?? knownBairros.find(b => fullAddress.includes(b))
-          ?? undefined
+        // Extrair bairro: 1) sublocality da API, 2) parse do endereco formatado, 3) lista conhecida
+        let neighborhood: string | undefined = address?.sublocality ?? undefined
+        if (!neighborhood && fullAddress) {
+          const addrParts = fullAddress.split(/\s*[-–—]\s*/)
+          if (addrParts.length >= 2) {
+            const candidate = addrParts[1].split(',')[0].trim()
+            if (candidate && candidate.length > 2 && candidate.toLowerCase() !== city.toLowerCase()) {
+              neighborhood = candidate
+            }
+          }
+        }
+        if (!neighborhood) {
+          const knownBairros = ['Copacabana', 'Ipanema', 'Leblon', 'Botafogo', 'Flamengo', 'Leme', 'Urca', 'Catete', 'Laranjeiras', 'Humaitá', 'Lagoa', 'Jardim Botânico', 'Gávea', 'São Conrado', 'Tijuca', 'Centro', 'Recreio dos Bandeirantes', 'Barra da Tijuca', 'Vargem Grande', 'Vargem Pequena', 'Pinheiros', 'Vila Mariana', 'Moema', 'Itaim', 'Jardins', 'Savassi']
+          neighborhood = knownBairros.find(b => fullAddress.toLowerCase().includes(b.toLowerCase())) ?? undefined
+        }
 
         // Bairros vizinhos para expansão geográfica de keywords
         // Cada post usa o bairro principal + 1 bairro vizinho em rotação por índice
         const bairroExpansion: Record<string, string[]> = {
+          'Recreio dos Bandeirantes': ['Barra da Tijuca', 'Vargem Grande', 'Vargem Pequena', 'Grumari', 'Guaratiba'],
+          'Barra da Tijuca': ['Recreio dos Bandeirantes', 'Jacarepaguá', 'Vargem Grande', 'São Conrado'],
           'Copacabana': ['Ipanema', 'Leme', 'Botafogo', 'Leblon', 'Flamengo'],
           'Ipanema': ['Copacabana', 'Leblon', 'Lagoa', 'Gávea'],
           'Botafogo': ['Copacabana', 'Flamengo', 'Humaitá', 'Urca'],
           'Leblon': ['Ipanema', 'Gávea', 'Jardim Botânico', 'São Conrado'],
           'Flamengo': ['Botafogo', 'Catete', 'Laranjeiras', 'Centro'],
+          'Tijuca': ['Maracanã', 'Grajaú', 'Vila Isabel', 'Andaraí'],
+          'Pinheiros': ['Vila Madalena', 'Itaim Bibi', 'Jardins', 'Butantã'],
+          'Vila Mariana': ['Moema', 'Paraíso', 'Saúde', 'Ipiranga'],
+          'Moema': ['Vila Mariana', 'Itaim Bibi', 'Campo Belo', 'Indianópolis'],
+          'Savassi': ['Funcionários', 'Lourdes', 'Santo Agostinho', 'Serra'],
         }
         const vizinhos = neighborhood ? (bairroExpansion[neighborhood] ?? []) : []
 

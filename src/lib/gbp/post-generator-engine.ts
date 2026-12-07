@@ -92,7 +92,7 @@ export async function generatePost(params: {
     ? `\nREGRAS DE COMPLIANCE OBRIGATÓRIAS:\n${ctx.complianceRules}\n- NUNCA mencione preços, valores ou promoções\n- NUNCA prometa resultados ("garantido", "elimina o problema")\n- NUNCA use linguagem sensacionalista ou comparativa\n- NUNCA mencione "o melhor", "o único", "o mais barato"\n- Use linguagem informativa, educativa e acolhedora\n- O post deve soar como se o PRÓPRIO PROFISSIONAL tivesse escrito, não uma IA\n- NUNCA use travessão (—)\n- SEMPRE termine o post com um CTA claro e curto\n`
     : `\nREGRAS GERAIS:\n- NUNCA mencione preços, valores ou promoções\n- NUNCA faça promessas impossíveis\n- NUNCA denigra concorrentes\n- Use linguagem informativa e acolhedora\n- O post deve soar como se o PRÓPRIO PROFISSIONAL tivesse escrito, não uma IA\n- NUNCA use travessão (—)\n- SEMPRE termine o post com um CTA claro e curto\n`
 
-  const prompt = `Você é ${professionalName}, ${ctx.vocab.profissional} em ${city}.
+  const prompt = `Você é ${professionalName}, ${ctx.vocab.profissional} em ${locationContext}.
 
 Escreva um ${postTypeLabel[postType]} para o Google Business Profile.
 
@@ -101,6 +101,7 @@ CONTEXTO:
 - Localização: ${locationContext}
 - ${areasContext}
 - ${typeSpecificInstruction}
+- REGRA DE LOCALIZAÇÃO: SEMPRE mencione "${locationContext}" no post. ${neighborhood ? `O bairro "${neighborhood}" DEVE aparecer no texto.` : ''}
 
 TOM: ${toneInstructions[tone]}
 ${keywordContext}
@@ -130,11 +131,19 @@ Retorne APENAS o JSON, sem texto adicional.`
     const raw = await generateContent(prompt, systemPrompt)
     const jsonMatch = raw.match(/\{[\s\S]*\}/)
     if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]) as {
-        content: string
-        photo_suggestion: string
-        compliance_passed: boolean
-        compliance_notes?: string
+      // JSON repair: trailing commas, comments, newlines em strings
+      let cleanJson = jsonMatch[0]
+        .replace(/,\s*([\]}])/g, '$1')
+        .replace(/\/\/[^\n]*/g, '')
+        .replace(/[\x00-\x1F\x7F]/g, (c) => c === '\n' || c === '\r' || c === '\t' ? c : '')
+      let parsed: { content: string; photo_suggestion: string; compliance_passed: boolean; compliance_notes?: string }
+      try {
+        parsed = JSON.parse(cleanJson)
+      } catch {
+        cleanJson = cleanJson.replace(/"([^"]*(?:\\.[^"]*)*)"/g, (match) =>
+          match.replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')
+        )
+        parsed = JSON.parse(cleanJson)
       }
 
       // Segunda passagem: validação independente (Correção A)
@@ -156,11 +165,12 @@ Retorne APENAS o JSON, sem texto adicional.`
     // fallback abaixo
   }
 
-  return getFallbackPost(postType, specialty, city, tone)
+  return getFallbackPost(postType, specialty, city, neighborhood, tone)
 }
 
-function getFallbackPost(postType: PostType, specialty: string, city: string, tone: ReviewTone): GeneratedPost {
+function getFallbackPost(postType: PostType, specialty: string, city: string, neighborhood: string | undefined, tone: ReviewTone): GeneratedPost {
   const ctx = getEngineContext(specialty)
+  const location = neighborhood ? `${neighborhood}, ${city}` : city
 
   const greetings: Record<ReviewTone, string> = {
     formal: `Prezados ${ctx.vocab.clientes}`,
@@ -169,11 +179,11 @@ function getFallbackPost(postType: PostType, specialty: string, city: string, to
   }
 
   const fallbackContent: Record<PostType, string> = {
-    educativo: `${greetings[tone]}, cuidar da sua saúde e bem-estar faz toda a diferença. ${ctx.vocab.atendimento.charAt(0).toUpperCase() + ctx.vocab.atendimento.slice(1)}s regulares ajudam a prevenir problemas. Agende o seu!`,
-    procedimento: `Encontre qualidade e dedicação em ${city}. Conheça nossos serviços e agende uma avaliação.`,
-    bairro: `Atendendo com cuidado e atenção em ${city}. Estamos aqui para ajudar. Fale conosco!`,
-    review_highlight: `Fico muito feliz com o carinho dos nossos ${ctx.vocab.clientes}. Obrigado pela confiança! Agende seu ${ctx.vocab.atendimento}.`,
-    equipe: `Nossa equipe está pronta para oferecer o melhor atendimento no nosso ${ctx.vocab.local} em ${city}. Venha nos conhecer!`,
+    educativo: `${greetings[tone]}, cuidar da sua saúde e bem-estar faz toda a diferença. ${ctx.vocab.atendimento.charAt(0).toUpperCase() + ctx.vocab.atendimento.slice(1)}s regulares ajudam a prevenir problemas. Agende o seu em ${location}!`,
+    procedimento: `Encontre qualidade e dedicação em ${location}. Conheça nossos serviços e agende uma avaliação.`,
+    bairro: `Atendendo com cuidado e atenção em ${location}. Estamos aqui para ajudar. Fale conosco!`,
+    review_highlight: `Fico muito feliz com o carinho dos nossos ${ctx.vocab.clientes}. Obrigado pela confiança! Agende seu ${ctx.vocab.atendimento} em ${location}.`,
+    equipe: `Nossa equipe está pronta para oferecer o melhor atendimento no nosso ${ctx.vocab.local} em ${location}. Venha nos conhecer!`,
   }
 
   return {
