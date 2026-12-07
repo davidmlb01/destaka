@@ -69,6 +69,10 @@ export async function generateOptimizations(params: {
     differentials,
   } = params
   const ctx = getEngineContext(specialty)
+  const location = neighborhood ? `${neighborhood}, ${city}` : city
+  const locationInstruction = neighborhood
+    ? `OBRIGATORIO mencionar "${neighborhood}" e "${city}" em TODAS as descricoes. Formato: "... em ${neighborhood}, ${city}". Para bairros VIZINHOS use "perto de [bairro]", NUNCA "em [bairro vizinho]". Exemplo: "${specialty} em ${neighborhood}, perto de [bairro vizinho]". NUNCA usar so "${city}" sem o bairro.`
+    : `Mencione "${city}" nas descricoes. Se o endereco indicar um bairro, inclua-o (ex: "em [bairro], ${city}").`
 
   const sev = (g: AuditGap) => g.severity as string
   const criticalGaps = auditReport.gaps.filter((g: AuditGap) => sev(g) === 'critico' || sev(g) === 'critical' || sev(g) === 'high')
@@ -131,7 +135,7 @@ Gere um relatório de otimização completo com este JSON:
     {
       "focus": "seo",
       "label": "Focada em palavras-chave",
-      "text": "descrição de 250-750 chars com keywords naturais de ${specialty} em ${city}"
+      "text": "descrição de 250-750 chars com keywords naturais de ${specialty} em ${location}"
     },
     {
       "focus": "conversao",
@@ -159,7 +163,7 @@ REGRAS:
 - Descricoes entre 250 e 750 caracteres
 - Sem travessao (use virgula, ponto ou dois-pontos em vez de travessao)
 - Sem promessa de resultado clinico
-- Keywords de localizacao: mencione "${city}" e "${neighborhood || 'bairro'}" na descricao. Para bairros VIZINHOS use "perto de [bairro]", NUNCA "em [bairro vizinho]". Exemplo correto: "Fisioterapia em Copacabana, perto de Ipanema e Botafogo". Exemplo ERRADO: "Fisioterapia em Ipanema".
+- Keywords de localizacao: ${locationInstruction}
 - Maximo 5 sugestoes de categoria, 5 de atributo, 5 de otimizacao de servico
 - ACENTUACAO PERFEITA: todos os textos devem ter acentos corretos em portugues brasileiro. Zero erros gramaticais.
 - CATEGORIAS: sugerir APENAS categorias que descrevam o que o negocio REALMENTE e. NUNCA sugerir categorias de negocio diferente so porque concorrentes usam. Exemplo: se e fisioterapia, NAO sugerir "Studio de Pilates" ou "Academia". Sugerir apenas variantes do que ja faz (Clinica de Fisioterapia, Centro de Reabilitacao, etc).
@@ -202,17 +206,19 @@ Retorne APENAS o JSON, sem texto adicional.`
     console.error('[optimization-engine] LLM falhou, usando fallback:', err instanceof Error ? err.message : err)
   }
 
-  return getFallbackReport(specialty, city, currentDescription, missingFromCompetitors, ctx)
+  return getFallbackReport(specialty, city, neighborhood ?? '', currentDescription, missingFromCompetitors, ctx)
 }
 
 function getFallbackReport(
   specialty: string,
   city: string,
+  neighborhood: string,
   currentDescription: string | null,
   missingCategories: string[],
   ctx: ReturnType<typeof getEngineContext>
 ): OptimizationReport {
-  const slug = `${specialty.toLowerCase()}-${city.toLowerCase().replace(/\s/g, '-')}`
+  const location = neighborhood ? `${neighborhood}, ${city}` : city
+  const slug = `${specialty.toLowerCase()}-${(neighborhood || city).toLowerCase().replace(/\s/g, '-')}`
   const attributeSuggestions: Array<{ attribute: string; justification: string }> = []
   if (ctx.complianceRules) {
     attributeSuggestions.push({ attribute: 'Aceita convênios', justification: `Muito buscado por ${ctx.vocab.clientes} no Google Maps.` })
@@ -232,19 +238,19 @@ function getFallbackReport(
       {
         focus: 'seo',
         label: 'Focada em palavras-chave',
-        text: `${specialty} em ${city}. Atendimento especializado com foco no bem-estar dos ${ctx.vocab.clientes}. Agende agora.`,
+        text: `${specialty} em ${location}. Atendimento especializado com foco no bem-estar dos ${ctx.vocab.clientes}. Agende agora.`,
         char_count: 0,
       },
       {
         focus: 'conversao',
         label: 'Focada em conversão',
-        text: currentDescription ?? `Oferecemos atendimento de qualidade em ${city}. Nossa equipe está pronta para atender você. Agende agora.`,
+        text: currentDescription ?? `Oferecemos atendimento de qualidade em ${location}. Nossa equipe está pronta para atender você. Agende agora.`,
         char_count: 0,
       },
       {
         focus: 'confianca',
         label: 'Focada em credibilidade',
-        text: `${ctx.vocab.profissional.charAt(0).toUpperCase() + ctx.vocab.profissional.slice(1)} com dedicação ao atendimento humanizado em ${city}. Cada ${ctx.vocab.cliente} recebe atenção individual e cuidado completo.`,
+        text: `${ctx.vocab.profissional.charAt(0).toUpperCase() + ctx.vocab.profissional.slice(1)} com dedicação ao atendimento humanizado em ${location}. Cada ${ctx.vocab.cliente} recebe atenção individual e cuidado completo.`,
         char_count: 0,
       },
     ],

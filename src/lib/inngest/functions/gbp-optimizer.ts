@@ -45,11 +45,22 @@ export const gbpOptimizer = inngest.createFunction(
       const address = profile.address as { locality?: string; addressLines?: string[]; formattedAddress?: string; sublocality?: string } | null
       const city = address?.locality ?? 'Brasil'
       const fullAddress = address?.formattedAddress ?? address?.addressLines?.join(', ') ?? ''
-      // Extrair bairro: primeiro tenta sublocality, depois busca bairros conhecidos no endereco
-      const knownBairros = ['Copacabana', 'Ipanema', 'Leblon', 'Botafogo', 'Flamengo', 'Lapa', 'Centro', 'Tijuca', 'Barra', 'Recreio', 'Meier', 'Vila Isabel', 'Jardim Botanico', 'Gavea', 'Lagoa', 'Humaita', 'Catete', 'Laranjeiras', 'Urca', 'Leme', 'Pinheiros', 'Vila Mariana', 'Moema', 'Itaim', 'Jardins', 'Higienopolis', 'Consolacao', 'Liberdade', 'Savassi', 'Funcionarios', 'Lourdes', 'Boa Viagem', 'Meireles']
-      const neighborhood = address?.sublocality
-        ?? knownBairros.find(b => fullAddress.toLowerCase().includes(b.toLowerCase()))
-        ?? ''
+      // Extrair bairro: 1) sublocality da API, 2) parse do endereco formatado, 3) lista conhecida
+      let neighborhood = address?.sublocality ?? ''
+      if (!neighborhood && fullAddress) {
+        // Formato brasileiro: "Rua X, 123 - Bairro, Cidade - UF, CEP"
+        const addrParts = fullAddress.split(/\s*[-–—]\s*/)
+        if (addrParts.length >= 2) {
+          const candidate = addrParts[1].split(',')[0].trim()
+          if (candidate && candidate.length > 2 && candidate.toLowerCase() !== city.toLowerCase()) {
+            neighborhood = candidate
+          }
+        }
+      }
+      if (!neighborhood) {
+        const knownBairros = ['Copacabana', 'Ipanema', 'Leblon', 'Botafogo', 'Flamengo', 'Lapa', 'Centro', 'Tijuca', 'Barra', 'Recreio', 'Meier', 'Vila Isabel', 'Jardim Botanico', 'Gavea', 'Lagoa', 'Humaita', 'Catete', 'Laranjeiras', 'Urca', 'Leme', 'Pinheiros', 'Vila Mariana', 'Moema', 'Itaim', 'Jardins', 'Higienopolis', 'Consolacao', 'Liberdade', 'Savassi', 'Funcionarios', 'Lourdes', 'Boa Viagem', 'Meireles']
+        neighborhood = knownBairros.find(b => fullAddress.toLowerCase().includes(b.toLowerCase())) ?? ''
+      }
 
       const rawAudit = profile.audit_report as Record<string, unknown> | null
       if (!rawAudit) {
