@@ -176,6 +176,9 @@ Retorne APENAS o JSON, sem texto adicional.`
   try {
     const raw = await generateContent(prompt, systemPrompt, 2048)
     const jsonMatch = raw.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) {
+      console.error('[optimization-engine] LLM respondeu sem JSON. Primeiros 300 chars:', raw.substring(0, 300))
+    }
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]) as Omit<OptimizationReport, 'generated_at'>
 
@@ -219,11 +222,8 @@ function getFallbackReport(
 ): OptimizationReport {
   const location = neighborhood ? `${neighborhood}, ${city}` : city
   const slug = `${specialty.toLowerCase()}-${(neighborhood || city).toLowerCase().replace(/\s/g, '-')}`
+  // Fallback NAO gera atributos genéricos - so a LLM produz atributos personalizados
   const attributeSuggestions: Array<{ attribute: string; justification: string }> = []
-  if (ctx.complianceRules) {
-    attributeSuggestions.push({ attribute: 'Aceita convênios', justification: `Muito buscado por ${ctx.vocab.clientes} no Google Maps.` })
-  }
-  attributeSuggestions.push({ attribute: 'Acessível para cadeirantes', justification: 'Melhora visibilidade para buscas com filtro de acessibilidade.' })
 
   return {
     generated_at: new Date().toISOString(),
