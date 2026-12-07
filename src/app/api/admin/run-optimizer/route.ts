@@ -45,11 +45,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'org ou perfil nao encontrado', org: !!org, profile: !!profile, orgId }, { status: 404 })
   }
 
-  const address = profile.address as { locality?: string; addressLines?: string[]; sublocality?: string } | null
+  const address = profile.address as { locality?: string; addressLines?: string[]; formattedAddress?: string; sublocality?: string } | null
   const city = address?.locality ?? 'Brasil'
-  const fullAddress = address?.addressLines?.join(', ') ?? ''
-  const knownBairros = ['Copacabana', 'Ipanema', 'Leblon', 'Botafogo', 'Flamengo', 'Tijuca', 'Barra', 'Centro', 'Lapa', 'Pinheiros', 'Vila Mariana', 'Moema', 'Jardins', 'Savassi']
-  const neighborhood = address?.sublocality ?? knownBairros.find(b => fullAddress.toLowerCase().includes(b.toLowerCase())) ?? ''
+  const fullAddress = address?.formattedAddress ?? address?.addressLines?.join(', ') ?? ''
+  // Extrair bairro: 1) sublocality da API, 2) parse do endereco formatado, 3) lista conhecida
+  let neighborhood = address?.sublocality ?? ''
+  if (!neighborhood && fullAddress) {
+    const addrParts = fullAddress.split(/\s*[-–—]\s*/)
+    if (addrParts.length >= 2) {
+      const candidate = addrParts[1].split(',')[0].trim()
+      if (candidate && candidate.length > 2 && candidate.toLowerCase() !== city.toLowerCase()) {
+        neighborhood = candidate
+      }
+    }
+  }
+  if (!neighborhood) {
+    const knownBairros = ['Copacabana', 'Ipanema', 'Leblon', 'Botafogo', 'Flamengo', 'Tijuca', 'Barra', 'Centro', 'Lapa', 'Pinheiros', 'Vila Mariana', 'Moema', 'Jardins', 'Savassi']
+    neighborhood = knownBairros.find(b => fullAddress.toLowerCase().includes(b.toLowerCase())) ?? ''
+  }
 
   const rawAudit = profile.audit_report as Record<string, unknown> | null
   const auditReport: AuditReport = {
