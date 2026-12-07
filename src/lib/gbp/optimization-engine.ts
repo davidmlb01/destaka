@@ -173,11 +173,13 @@ Retorne APENAS o JSON, sem texto adicional.`
 
   const systemPrompt = `Você é ${ctx.systemPromptRole}. Responda em português brasileiro. Retorne apenas JSON válido.`
 
+  let _fallbackReason = ''
   try {
     const raw = await generateContent(prompt, systemPrompt, 2048)
     const jsonMatch = raw.match(/\{[\s\S]*\}/)
     if (!jsonMatch) {
-      console.error('[optimization-engine] LLM respondeu sem JSON. Primeiros 300 chars:', raw.substring(0, 300))
+      _fallbackReason = `LLM sem JSON: ${raw.substring(0, 200)}`
+      console.error('[optimization-engine]', _fallbackReason)
     }
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]) as Omit<OptimizationReport, 'generated_at'>
@@ -206,11 +208,13 @@ Retorne APENAS o JSON, sem texto adicional.`
       }
     }
   } catch (err) {
-    console.error('[optimization-engine] LLM ERRO:', err instanceof Error ? `${err.message}\n${err.stack}` : err)
+    _fallbackReason = err instanceof Error ? err.message : String(err)
+    console.error('[optimization-engine] LLM ERRO:', _fallbackReason)
   }
 
-  console.warn('[optimization-engine] Usando fallback para', professionalName, 'em', city)
-  return getFallbackReport(specialty, city, neighborhood ?? '', currentDescription, missingFromCompetitors, ctx)
+  console.warn('[optimization-engine] Usando fallback para', professionalName, 'em', city, '| Motivo:', _fallbackReason || 'sem JSON no response')
+  const fallback = getFallbackReport(specialty, city, neighborhood ?? '', currentDescription, missingFromCompetitors, ctx)
+  return { ...fallback, _fallbackReason: _fallbackReason || 'LLM nao retornou JSON' } as OptimizationReport
 }
 
 function getFallbackReport(

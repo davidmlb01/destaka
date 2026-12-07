@@ -138,8 +138,11 @@ export async function POST(req: NextRequest) {
         .eq('organization_id', orgId)
     }
 
+    const isFallback = (report.category_suggestions?.length ?? 0) === 0 && (report.service_optimizations?.length ?? 0) === 0
     return NextResponse.json({
       ok: true,
+      fallback: isFallback,
+      fallback_reason: (report as Record<string, unknown>)._fallbackReason ?? null,
       categories: report.category_suggestions?.length ?? 0,
       attributes: report.attribute_suggestions?.length ?? 0,
       descriptions: report.description_variants?.length ?? 0,
