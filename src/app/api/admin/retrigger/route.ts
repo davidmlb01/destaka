@@ -52,6 +52,7 @@ export async function POST(req: Request) {
     { name: 'destaka/score.calculate.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
     { name: 'destaka/competitors.discover.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
     { name: 'destaka/ranking.track.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
+    { name: 'destaka/geo-grid.track.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
   ]
 
   await inngest.send(events)
