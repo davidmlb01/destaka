@@ -182,7 +182,13 @@ Retorne APENAS o JSON, sem texto adicional.`
       console.error('[optimization-engine]', _fallbackReason)
     }
     if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]) as Omit<OptimizationReport, 'generated_at'>
+      // Repair JSON comum de LLM: trailing commas, comentarios
+      const cleanJson = jsonMatch[0]
+        .replace(/,\s*([\]}])/g, '$1')       // trailing commas
+        .replace(/\/\/[^\n]*/g, '')           // single-line comments
+        .replace(/\/\*[\s\S]*?\*\//g, '')     // multi-line comments
+        .replace(/[\x00-\x1F\x7F]/g, (c) => c === '\n' || c === '\r' || c === '\t' ? c : '') // control chars
+      const parsed = JSON.parse(cleanJson) as Omit<OptimizationReport, 'generated_at'>
 
       // Adiciona char_count nas descrições
       const variants: DescriptionVariant[] = (parsed.description_variants ?? []).map(v => ({
