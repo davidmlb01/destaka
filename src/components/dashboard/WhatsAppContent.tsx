@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import type { WhatsAppConnection } from '@/lib/wa-reviews/db'
 
 interface Props {
@@ -68,7 +69,12 @@ function NotConnectedState() {
       const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
       const data = await res.json()
       if (res.ok && data.url) {
-        window.open(data.url, '_blank', 'noopener,noreferrer')
+        const popup = window.open(data.url, '_blank', 'noopener,noreferrer')
+        if (!popup) {
+          setError(
+            'O navegador bloqueou a janela de conexão. Permita popups para destaka.com.br e tente novamente.'
+          )
+        }
       } else {
         setError(data.error ?? 'Erro ao gerar link de conexão.')
       }
@@ -430,15 +436,27 @@ function ConnectedState({
 // Estado C: shadow mode
 function ShadowState() {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleConnect() {
     setLoading(true)
+    setError(null)
     try {
       const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
       const data = await res.json()
-      if (res.ok && data.url) window.open(data.url, '_blank', 'noopener,noreferrer')
-    } catch { /* silencioso */ }
-    finally { setLoading(false) }
+      if (res.ok && data.url) {
+        const popup = window.open(data.url, '_blank', 'noopener,noreferrer')
+        if (!popup) {
+          setError('O navegador bloqueou a janela. Permita popups para destaka.com.br e tente novamente.')
+        }
+      } else {
+        setError(data.error ?? 'Erro ao gerar link de migração.')
+      }
+    } catch {
+      setError('Falha de conexão. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -496,6 +514,19 @@ function ShadowState() {
         Para ativar o envio automático, complete a migração do seu número.
         O processo não interrompe o uso atual do WhatsApp.
       </p>
+      {error && (
+        <div
+          className="rounded-xl px-4 py-3 text-sm mb-4"
+          style={{
+            background: 'rgba(239,68,68,0.1)',
+            border: '1px solid rgba(239,68,68,0.25)',
+            color: '#FCA5A5',
+            lineHeight: 1.5,
+          }}
+        >
+          {error}
+        </div>
+      )}
       <button
         onClick={handleConnect}
         disabled={loading}
@@ -519,15 +550,27 @@ function ShadowState() {
 // Estado D: desconectado
 function DisconnectedState() {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleReconnect() {
     setLoading(true)
+    setError(null)
     try {
       const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
       const data = await res.json()
-      if (res.ok && data.url) window.open(data.url, '_blank', 'noopener,noreferrer')
-    } catch { /* silencioso */ }
-    finally { setLoading(false) }
+      if (res.ok && data.url) {
+        const popup = window.open(data.url, '_blank', 'noopener,noreferrer')
+        if (!popup) {
+          setError('O navegador bloqueou a janela. Permita popups para destaka.com.br e tente novamente.')
+        }
+      } else {
+        setError(data.error ?? 'Erro ao gerar link de reconexão.')
+      }
+    } catch {
+      setError('Falha de conexão. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -578,6 +621,19 @@ function DisconnectedState() {
           </p>
         </div>
       </div>
+      {error && (
+        <div
+          className="rounded-xl px-4 py-3 text-sm mb-4"
+          style={{
+            background: 'rgba(239,68,68,0.1)',
+            border: '1px solid rgba(239,68,68,0.25)',
+            color: '#FCA5A5',
+            lineHeight: 1.5,
+          }}
+        >
+          {error}
+        </div>
+      )}
       <button
         onClick={handleReconnect}
         disabled={loading}
@@ -598,8 +654,191 @@ function DisconnectedState() {
   )
 }
 
+// Estado E: conexao em andamento (redirect da Kapso com ?connected=true)
+function ConnectingState() {
+  const [dots, setDots] = useState('')
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDots(prev => prev.length >= 3 ? '' : prev + '.')
+    }, 500)
+    return () => clearInterval(interval)
+  }, [])
+
+  useEffect(() => {
+    // Polling: recarrega a pagina a cada 3s para checar se o webhook ja atualizou o status
+    const timer = setTimeout(() => {
+      window.location.href = '/dashboard/whatsapp'
+    }, 3000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  return (
+    <div
+      className="rounded-xl p-6 md:p-8"
+      style={{
+        background: 'rgba(20,184,166,0.06)',
+        border: '1px solid rgba(20,184,166,0.2)',
+      }}
+    >
+      <div className="flex items-start gap-4">
+        <div
+          className="rounded-xl flex items-center justify-center shrink-0"
+          style={{
+            width: 48,
+            height: 48,
+            background: 'rgba(37,211,102,0.15)',
+          }}
+        >
+          <WhatsAppIcon size={24} />
+        </div>
+        <div>
+          <h2
+            className="font-semibold text-white"
+            style={{ fontSize: 17, lineHeight: 1.3 }}
+          >
+            Conectando seu WhatsApp{dots}
+          </h2>
+          <p
+            className="mt-2"
+            style={{ color: 'rgba(255,255,255,0.65)', fontSize: 15, lineHeight: 1.6 }}
+          >
+            Estamos finalizando a conexão com o seu número. Isso pode levar alguns segundos.
+          </p>
+          <p
+            className="mt-3"
+            style={{ color: 'var(--text-tertiary)', fontSize: 13, lineHeight: 1.5 }}
+          >
+            A página será atualizada automaticamente.
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Estado F: falha na conexao (redirect da Kapso com ?connected=false)
+function ConnectionFailedState() {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleRetry() {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/wa-reviews/setup-link', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok && data.url) {
+        const popup = window.open(data.url, '_blank', 'noopener,noreferrer')
+        if (!popup) {
+          setError('O navegador bloqueou a janela. Permita popups para destaka.com.br e tente novamente.')
+        }
+      } else {
+        setError(data.error ?? 'Erro ao gerar link de conexão.')
+      }
+    } catch {
+      setError('Falha de conexão. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div
+      className="rounded-xl p-6 md:p-8"
+      style={{
+        background: 'rgba(239,68,68,0.06)',
+        border: '1px solid rgba(239,68,68,0.2)',
+      }}
+    >
+      <div className="flex items-start gap-4 mb-5">
+        <div
+          className="rounded-xl flex items-center justify-center shrink-0"
+          style={{
+            width: 48,
+            height: 48,
+            background: 'rgba(239,68,68,0.15)',
+          }}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#EF4444"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+        </div>
+        <div>
+          <h2
+            className="font-semibold text-white"
+            style={{ fontSize: 17, lineHeight: 1.3 }}
+          >
+            Conexão não foi concluída
+          </h2>
+          <p
+            className="mt-1"
+            style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, lineHeight: 1.5 }}
+          >
+            O processo de conexão do WhatsApp Business foi interrompido. Você pode tentar novamente.
+          </p>
+        </div>
+      </div>
+      {error && (
+        <div
+          className="rounded-xl px-4 py-3 text-sm mb-4"
+          style={{
+            background: 'rgba(239,68,68,0.1)',
+            border: '1px solid rgba(239,68,68,0.25)',
+            color: '#FCA5A5',
+            lineHeight: 1.5,
+          }}
+        >
+          {error}
+        </div>
+      )}
+      <button
+        onClick={handleRetry}
+        disabled={loading}
+        className="inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all"
+        style={{
+          background: loading ? 'rgba(20,184,166,0.4)' : 'var(--accent)',
+          color: '#ffffff',
+          fontSize: 15,
+          padding: '12px 24px',
+          minHeight: 48,
+          border: 'none',
+          cursor: loading ? 'wait' : 'pointer',
+        }}
+      >
+        <WhatsAppIcon size={18} />
+        {loading ? 'Gerando link...' : 'Tentar novamente'}
+      </button>
+    </div>
+  )
+}
+
 export function WhatsAppContent({ connection, orgId }: Props) {
+  const searchParams = useSearchParams()
+  const connectedParam = searchParams.get('connected')
   const status = connection?.status ?? null
+
+  // Redirect da Kapso: ?connected=true mas webhook ainda nao atualizou o status
+  if (connectedParam === 'true' && status !== 'active') {
+    return <ConnectingState />
+  }
+
+  // Redirect da Kapso: ?connected=false
+  if (connectedParam === 'false' && status !== 'active') {
+    return <ConnectionFailedState />
+  }
 
   if (status === 'active') {
     return <ConnectedState connection={connection!} orgId={orgId} />

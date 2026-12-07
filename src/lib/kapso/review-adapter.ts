@@ -27,6 +27,10 @@ interface KapsoWebhookPayload {
   type?: string
   batch?: boolean
   data?: KapsoWebhookPayload[]
+  // Connection events
+  status?: string
+  connection_status?: string
+  display_phone_number?: string
 }
 
 interface KapsoMessage {
@@ -173,6 +177,45 @@ export class KapsoReviewProvider implements WhatsAppReviewProvider {
 
     // Standby (mensagem de outro app) - ignorar
     if (data.standby) return events
+
+    // Connection status events (Kapso envia quando numero conecta/desconecta)
+    if (!data.message && !data.batch) {
+      const eventType = data.type ?? ''
+      const status = data.status ?? data.connection_status ?? ''
+
+      const isConnectionEvent =
+        eventType.includes('connect') ||
+        eventType.includes('phone_number_status') ||
+        eventType.includes('account_update') ||
+        status === 'connected' ||
+        status === 'disconnected' ||
+        status === 'active'
+
+      if (isConnectionEvent) {
+        const isConnected =
+          status === 'connected' ||
+          status === 'active' ||
+          (eventType.includes('connected') && !eventType.includes('disconnected'))
+
+        events.push({
+          type: 'connection_changed',
+          message_id: `conn_${data.phone_number_id ?? 'unknown'}_${Date.now()}`,
+          phone: data.display_phone_number ?? '',
+          contact_name: null,
+          timestamp: new Date(),
+          text: null,
+          connection_status: isConnected ? 'connected' : 'disconnected',
+        })
+        return events
+      }
+
+      // Evento desconhecido (nao e mensagem, batch, standby, nem conexao)
+      if (eventType) {
+        logger.info('kapso-parser', `Evento nao tratado: type=${eventType}`, {
+          phoneNumberId: data.phone_number_id,
+        })
+      }
+    }
 
     // Evento de mensagem
     if (data.message) {

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import { Suspense } from 'react'
 import { getDashboardContext, ensureSubscriber } from '@/lib/dashboard/get-dashboard-context'
 import { getConnection } from '@/lib/wa-reviews/db'
 import { WhatsAppContent } from '@/components/dashboard/WhatsAppContent'
@@ -29,10 +30,12 @@ export default async function WhatsAppPage() {
         </p>
       </div>
 
-      <WhatsAppContent
-        connection={connection}
-        orgId={ctx.orgId}
-      />
+      <Suspense>
+        <WhatsAppContent
+          connection={connection}
+          orgId={ctx.orgId}
+        />
+      </Suspense>
     </div>
   )
 }
