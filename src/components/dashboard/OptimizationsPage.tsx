@@ -68,10 +68,10 @@ const FOCUS_CONFIG: Record<string, { label: string; color: string; bg: string }>
 function estimateScoreBoost(report: OptimizationReport | null): number {
   if (!report) return 0
   let pts = 0
-  if (report.description_variants.length > 0) pts += 4
-  if (report.category_suggestions.length > 0) pts += 2
-  if (report.attribute_suggestions.length > 0) pts += Math.min(report.attribute_suggestions.length, 3)
-  if (report.service_optimizations.length > 0) pts += 2
+  if (report.description_variants.length > 0) pts += 2
+  if (report.category_suggestions.length > 0) pts += 1
+  if (report.attribute_suggestions.length > 0) pts += Math.min(report.attribute_suggestions.length, 2)
+  if (report.service_optimizations.length > 0) pts += 1
   return pts
 }
 

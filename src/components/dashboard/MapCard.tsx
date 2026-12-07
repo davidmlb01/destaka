@@ -101,15 +101,7 @@ export default function MapCard({ isSubscriber }: { isSubscriber: boolean }) {
         </div>
       )}
 
-      {!loading && isSubscriber && data && !data.empty && data.zones.length <= 1 && (
-        <div className="h-[240px] sm:h-[280px] flex items-center justify-center px-6">
-          <p className="text-[13px] text-center" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-            Seu negócio atende por área de serviço. O mapa de bairros aparece para negócios com endereço fixo.
-          </p>
-        </div>
-      )}
-
-      {!loading && isSubscriber && data && !data.empty && data.zones.length > 1 && (
+      {!loading && isSubscriber && data && !data.empty && data.zones.length >= 1 && (
         <div className="relative">
           <div className="h-[240px] sm:h-[280px] rounded-xl overflow-hidden">
             <MapContent center={data.center} zones={data.zones} radiusKm={data.radius_km} />

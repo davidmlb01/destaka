@@ -56,6 +56,7 @@ export const geoGridTracker = inngest.createFunction(
         let lat: number | null = null
         let lng: number | null = null
 
+        // 1) Tentar gmb_profiles (legado)
         if (prof?.user_id) {
           const { data: gmbProfile } = await db
             .from('gmb_profiles')
@@ -64,6 +65,21 @@ export const geoGridTracker = inngest.createFunction(
             .maybeSingle()
           lat = gmbProfile?.latitude as number | null
           lng = gmbProfile?.longitude as number | null
+        }
+
+        // 2) Fallback: coordenadas do geo_snapshots mais recente
+        if (!lat || !lng) {
+          const { data: geoSnap } = await db
+            .from('geo_snapshots')
+            .select('center_lat, center_lng')
+            .eq('org_id', orgId)
+            .order('week_start', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+          if (geoSnap?.center_lat && geoSnap?.center_lng) {
+            lat = geoSnap.center_lat
+            lng = geoSnap.center_lng
+          }
         }
 
         if (!lat || !lng) return { org_id: orgId, status: 'skip', error: 'sem coordenadas' }
