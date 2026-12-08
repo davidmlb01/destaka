@@ -54,9 +54,17 @@ export const competitorMonitor = inngest.createFunction(
 
         const { data: profile } = await db
           .from('gbp_profiles')
-          .select('location_id, address, photo_count, description, categories, audit_report')
+          .select('id, location_id, address, photo_count, description, categories, audit_report')
           .eq('organization_id', orgId)
           .single()
+
+        // profile_id legado (FK obrigatoria na tabela competitors)
+        const { data: legacyProfile } = await db
+          .from('gmb_profiles')
+          .select('id')
+          .eq('name', org.name)
+          .maybeSingle()
+        const profileId = legacyProfile?.id ?? profile?.id
 
         if (!profile?.address) {
           return { org_id: orgId, status: 'skip', error: 'endereço GBP não disponível' }
@@ -124,6 +132,7 @@ export const competitorMonitor = inngest.createFunction(
         // Persiste ou atualiza concorrentes linkados por organization_id (nao mais profile_id legado)
         const competitorPayloads = top5.map(c => ({
           organization_id: orgId,
+          profile_id: profileId,
           name: c.name,
           place_id: c.place_id,
           categories: filterPlacesTypes(c.types ?? []),
