@@ -182,14 +182,21 @@ export async function POST(request: NextRequest) {
       await cacheDel(`diag:${organizationId}`)
 
       // Dispara sequencia de email pos-contratacao (idempotente via event.id)
-      await inngest.send({
-        id: `sub-activated-${event.id}`,
-        name: 'destaka/subscription.activated',
-        data: {
-          organization_id: organizationId,
-          user_email: customerEmail ?? '',
+      await inngest.send([
+        {
+          id: `sub-activated-${event.id}`,
+          name: 'destaka/subscription.activated',
+          data: {
+            organization_id: organizationId,
+            user_email: customerEmail ?? '',
+          },
         },
-      })
+        {
+          id: `sub-competitors-${event.id}`,
+          name: 'destaka/competitors.discover.requested',
+          data: { organization_id: organizationId },
+        },
+      ])
 
       console.log(`[stripe/webhook] Assinatura ativada para org ${organizationId}`)
 
