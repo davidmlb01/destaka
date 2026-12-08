@@ -58,9 +58,9 @@ export const scheduledPostPublisher = inngest.createFunction(
           return
         }
 
-        // Geotagging na imagem
+        // Geotagging na imagem (so se for URL real, nao descricao de texto)
         const rawImage = (post as Record<string, string>).photo_suggestion ?? undefined
-        let finalImage = rawImage
+        let finalImage: string | undefined
         if (rawImage && rawImage.startsWith('http')) {
           finalImage = await geotagAndUpload(post.organization_id, rawImage)
         }
