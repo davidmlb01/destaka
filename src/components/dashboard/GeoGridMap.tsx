@@ -171,6 +171,13 @@ export function GeoGridMap() {
         />
       </div>
 
+      {/* Texto explicativo */}
+      <p className="text-[12px] mb-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+        Cada ponto simula uma busca feita daquele local. Sua posição muda conforme a distância
+        de quem busca: perto do seu negócio você tende a aparecer primeiro, mais longe outros
+        concorrentes podem ficar à frente.
+      </p>
+
       {/* Legenda */}
       <div className="flex items-center gap-4 mb-2">
         <SummaryBadge label="top 3" count={grid.summary.strong} color="#4ADE80" />
