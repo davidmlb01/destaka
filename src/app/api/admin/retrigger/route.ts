@@ -56,11 +56,12 @@ export async function POST(req: Request) {
     { name: 'destaka/geo-grid.track.requested', data: orgData },
   ]
 
-  // scope=full ou scope=content: inclui instagram sync + post generator
+  // scope=full ou scope=content: inclui instagram sync + post generator + publisher
   if (body.scope === 'full' || body.scope === 'content') {
     events.push(
       { name: 'destaka/instagram.sync.requested', data: orgData },
       { name: 'destaka/post.generate.requested', data: orgData },
+      { name: 'destaka/posts.publish-scheduled.requested', data: orgData },
     )
   }
 
