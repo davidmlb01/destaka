@@ -45,15 +45,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
 
-  const body = await req.json().catch(() => ({})) as { organization_id?: string }
+  const body = await req.json().catch(() => ({})) as { organization_id?: string; scope?: 'full' | 'content' }
+  const orgData = body.organization_id ? { organization_id: body.organization_id } : {} as Record<string, string>
 
-  const events = [
-    { name: 'destaka/gbp.audit.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
-    { name: 'destaka/score.calculate.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
-    { name: 'destaka/competitors.discover.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
-    { name: 'destaka/ranking.track.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
-    { name: 'destaka/geo-grid.track.requested' as const, data: body.organization_id ? { organization_id: body.organization_id } : {} },
+  const events: Array<{ name: string; data: typeof orgData }> = [
+    { name: 'destaka/gbp.audit.requested', data: orgData },
+    { name: 'destaka/score.calculate.requested', data: orgData },
+    { name: 'destaka/competitors.discover.requested', data: orgData },
+    { name: 'destaka/ranking.track.requested', data: orgData },
+    { name: 'destaka/geo-grid.track.requested', data: orgData },
   ]
+
+  // scope=full ou scope=content: inclui instagram sync + post generator
+  if (body.scope === 'full' || body.scope === 'content') {
+    events.push(
+      { name: 'destaka/instagram.sync.requested', data: orgData },
+      { name: 'destaka/post.generate.requested', data: orgData },
+    )
+  }
 
   await inngest.send(events)
 
