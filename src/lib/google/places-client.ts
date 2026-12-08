@@ -78,12 +78,10 @@ export class PlacesClient {
   }): Promise<PlaceResult[]> {
     const { lat, lng, specialty, gbpCategory, radiusMeters = 5000 } = params
     const ctx = getEngineContext(specialty)
-    // Se a specialty é conhecida no vocab, usa os campos do vocab.
-    // Se não, usa a categoria GBP diretamente como keyword (sem fallback para 'health').
+    // Prioridade de keyword: gbpCategory (mais especifico) > vocab keyword > fallback
+    // Ex: "Clínica de Fisioterapia" é melhor que "clínica médica" (genérico SAUDE)
     const type = ctx.placesSearchType
-    const keyword = ctx.placesSearchKeyword !== 'negócio local' && ctx.placesSearchKeyword
-      ? ctx.placesSearchKeyword
-      : (gbpCategory ?? ctx.placesSearchKeyword)
+    const keyword = gbpCategory ?? ctx.placesSearchKeyword
 
     const url = new URL('https://maps.googleapis.com/maps/api/place/nearbysearch/json')
     url.searchParams.set('location', `${lat},${lng}`)
