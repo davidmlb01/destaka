@@ -9,7 +9,7 @@ import { rewriteCaption } from '@/lib/instagram/rewriter'
 import { GBPClient } from '@/lib/google/gbp-client'
 import { getValidTokenForOrg } from '@/lib/google/token-refresh'
 import { publishPost as zernioPublishPost } from '@/lib/zernio/client'
-import { geotagAndUpload } from '@/lib/media/geotag'
+import { geotagAndUpload, persistVideoToStorage } from '@/lib/media/geotag'
 import { createWhatsAppClient } from '@/lib/whatsapp/client'
 
 const MAX_POSTS_PER_WEEK = 5
@@ -25,7 +25,8 @@ function admin() {
 async function publishViaZernio(
   orgId: string,
   content: string,
-  imageUrl?: string
+  imageUrl?: string,
+  videoUrl?: string
 ): Promise<string | null> {
   try {
     const db = admin()
@@ -40,7 +41,7 @@ async function publishViaZernio(
       return null
     }
 
-    return await zernioPublishPost(org.zernio_account_id, content, imageUrl)
+    return await zernioPublishPost(org.zernio_account_id, content, imageUrl, videoUrl)
   } catch (err) {
     console.error('[instagram-sync] Zernio publish failed:', err)
     return null
@@ -139,12 +140,21 @@ export const instagramSync = inngest.createFunction(
           let readyCount = 0
 
           for (const post of sorted) {
+            // Persistir midia no Supabase Storage imediatamente (URLs do Instagram CDN expiram)
+            const persistedImage = post.imageUrl
+              ? await geotagAndUpload(org.id, post.imageUrl)
+              : post.imageUrl
+            const persistedVideo = post.videoUrl
+              ? await persistVideoToStorage(org.id, post.videoUrl)
+              : null
+
             // Inserir como scraped
             await db.from('instagram_posts').insert({
               organization_id: org.id,
               instagram_post_id: post.id,
               instagram_shortcode: post.shortCode,
-              image_url: post.imageUrl,
+              image_url: persistedImage,
+              video_url: persistedVideo,
               original_caption: post.caption,
               engagement_score: post.likesCount,
               status: 'rewriting',
@@ -229,7 +239,7 @@ export const instagramSync = inngest.createFunction(
         if (org.automation_preference !== 'automatico') {
           const { data: readyForApproval } = await db
             .from('instagram_posts')
-            .select('id, rewritten_caption, image_url')
+            .select('id, rewritten_caption, image_url, video_url')
             .eq('organization_id', org.id)
             .eq('status', 'ready')
             .not('rewritten_caption', 'is', null)
@@ -257,6 +267,7 @@ export const instagramSync = inngest.createFunction(
               post_type: 'educativo',
               status: 'pending',
               photo_suggestion: post.image_url ?? null,
+              video_url: (post as Record<string, unknown>).video_url as string | null ?? null,
             })
             pending++
           }
@@ -283,7 +294,7 @@ export const instagramSync = inngest.createFunction(
         // Buscar posts ready para publicar
         const { data: readyPosts } = await db
           .from('instagram_posts')
-          .select('id, rewritten_caption, image_url')
+          .select('id, rewritten_caption, image_url, video_url')
           .eq('organization_id', org.id)
           .eq('status', 'ready')
           .not('rewritten_caption', 'is', null)
@@ -303,10 +314,10 @@ export const instagramSync = inngest.createFunction(
           if (idx === 0) {
             // Primeiro post: publica imediatamente
             try {
-              // Geotag na imagem com coordenadas do perfil GBP
-              const geotaggedUrl = post.image_url ? await geotagAndUpload(org.id, post.image_url) : undefined
-              // Zernio primeiro, GBP v4 legacy como fallback
-              let gbpPostId = await publishViaZernio(org.id, post.rewritten_caption, geotaggedUrl)
+              // Imagem ja persistida no Supabase Storage no scrape
+              const postVideoUrl = (post as Record<string, unknown>).video_url as string | undefined
+              // Zernio primeiro, GBP v4 legacy como fallback. Video tem prioridade.
+              let gbpPostId = await publishViaZernio(org.id, post.rewritten_caption, postVideoUrl ? undefined : post.image_url, postVideoUrl)
 
               if (!gbpPostId) {
                 const validToken = await getValidTokenForOrg(db, org.id)
@@ -314,7 +325,7 @@ export const instagramSync = inngest.createFunction(
                   const client = new GBPClient(validToken)
                   const gbpPost = await client.createPost(org.gbp_location_id, {
                     summary: post.rewritten_caption,
-                    imageUrl: geotaggedUrl,
+                    imageUrl: postVideoUrl ? undefined : post.image_url,
                   })
                   gbpPostId = gbpPost.name ?? null
                 }
@@ -336,7 +347,8 @@ export const instagramSync = inngest.createFunction(
                   status: 'published',
                   published_at: new Date().toISOString(),
                   gbp_post_id: gbpPostId,
-                  photo_suggestion: 'Foto original do Instagram',
+                  photo_suggestion: post.image_url ?? null,
+                  video_url: postVideoUrl ?? null,
                 })
                 published++
               } else {
@@ -365,7 +377,7 @@ export const instagramSync = inngest.createFunction(
             scheduleDate.setUTCDate(scheduleDate.getUTCDate() + idx)
             scheduleDate.setUTCHours(13, 0, 0, 0)
 
-            const geotaggedUrl = post.image_url ? await geotagAndUpload(org.id, post.image_url) : undefined
+            const scheduledVideoUrl = (post as Record<string, unknown>).video_url as string | undefined
 
             await db.from('posts').insert({
               organization_id: org.id,
@@ -373,7 +385,8 @@ export const instagramSync = inngest.createFunction(
               post_type: 'educativo',
               status: 'scheduled',
               scheduled_at: scheduleDate.toISOString(),
-              photo_suggestion: geotaggedUrl ?? post.image_url ?? 'Foto original do Instagram',
+              photo_suggestion: post.image_url ?? null,
+              video_url: scheduledVideoUrl ?? null,
             })
 
             await db.from('instagram_posts')

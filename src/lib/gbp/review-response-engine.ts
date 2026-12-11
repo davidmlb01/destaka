@@ -17,7 +17,7 @@ const TONE_DESCRIPTION: Record<ReviewTone, string> = {
 }
 
 const STAR_STRATEGY: Record<number, string> = {
-  5: `Agradecimento genuíno. Inclua naturalmente a especialidade e a cidade. Convide para o próximo atendimento. Máximo 3 frases.`,
+  5: `Agradecimento genuíno. Inclua naturalmente a especialidade e o bairro/região. Convide para o próximo atendimento. Máximo 3 frases.`,
   4: `Agradeça o feedback. Reconheça sutilmente que há espaço para melhoria sem entrar em detalhes. Convide para o próximo atendimento. Máximo 3 frases.`,
   3: `Tome responsabilidade de forma empática sem culpar o cliente. Agradeça por ter compartilhado. Ofereça contato direto para entender melhor e melhorar. Máximo 4 frases.`,
   2: `Tom profissional e empático. Não seja defensivo. Agradeça pelo feedback. Ofereça um canal de contato direto (telefone ou email) para resolver a situação. Máximo 4 frases.`,
@@ -51,9 +51,11 @@ export async function generateReviewResponse(params: {
   reviewerName?: string
   specialty: string
   city: string
+  neighborhood?: string
+  adjacentAreas?: string[]
   tone: ReviewTone
 }): Promise<string> {
-  const { reviewComment, starRating, professionalName, reviewerName, specialty, city, tone } = params
+  const { reviewComment, starRating, professionalName, reviewerName, specialty, city, neighborhood, adjacentAreas, tone } = params
 
   const ctx = getEngineContext(specialty)
 
@@ -84,7 +86,12 @@ export async function generateReviewResponse(params: {
   const variationSeed = `${reviewerName ?? 'anon'}-${starRating}-${sanitizedComment.length}`
   const variationIndex = Math.abs(hashCode(variationSeed)) % 5
 
-  const prompt = `Você é ${professionalName}, ${ctx.vocab.profissional} em ${city}.
+  const locationLabel = neighborhood ? `${neighborhood}, ${city}` : city
+  const locationInstruction = neighborhood
+    ? `\nREGRA DE LOCALIZAÇÃO: SEMPRE mencione "${neighborhood}" na resposta (ex: "nosso time no ${neighborhood}", "aqui no ${neighborhood}"). NUNCA use apenas "${city}" sem o bairro. ${adjacentAreas?.length ? `Para variar, em ALGUMAS respostas mencione que também atende regiões próximas como ${adjacentAreas.slice(0, 3).join(', ')}. Use "perto de [bairro]" ou "também atendemos [bairro]", NUNCA "em [bairro vizinho]".` : ''}`
+    : ''
+
+  const prompt = `Você é ${professionalName}, ${ctx.vocab.profissional} em ${locationLabel}.
 
 AVALIAÇÃO (${stars} estrela${stars > 1 ? 's' : ''}):
 "${sanitizedComment || '(sem comentario, apenas nota)'}"${genderHint}
@@ -96,6 +103,7 @@ TOM: ${toneDesc}
 ${VARIATION_INSTRUCTION}
 
 VARIAÇÃO #${variationIndex + 1}: Use o formato número ${variationIndex + 1} da lista de formatos acima.
+${locationInstruction}
 ${complianceSection}
 Escreva a resposta em português brasileiro. Não use travessão. Retorne APENAS o texto da resposta, sem aspas, sem prefixos.`
 

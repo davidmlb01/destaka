@@ -29,16 +29,17 @@ function decimalToExifRational(decimal: number): [[number, number], [number, num
   return [[degrees, 1], [minutes, 1], [Math.round(seconds * 100), 100]]
 }
 
-const ALLOWED_IMAGE_HOSTS = [
+const ALLOWED_MEDIA_HOSTS = [
   'instagram.com', 'cdninstagram.com', 'fbcdn.net',
   'scontent.cdninstagram.com', 'scontent-', // scontent-gru1-1.cdninstagram.com
+  'video.cdninstagram.com', 'video-',
   'googleusercontent.com', 'googleapis.com',
   'supabase.co', // Supabase Storage
 ]
 
-function validateImageUrl(url: string): void {
+function validateMediaUrl(url: string): void {
   const parsed = new URL(url)
-  const allowed = ALLOWED_IMAGE_HOSTS.some(h => parsed.hostname.endsWith(h) || parsed.hostname.startsWith(h))
+  const allowed = ALLOWED_MEDIA_HOSTS.some(h => parsed.hostname.endsWith(h) || parsed.hostname.startsWith(h))
   if (!allowed) {
     throw new Error(`[geotag] Blocked fetch to untrusted host: ${parsed.hostname}`)
   }
@@ -55,7 +56,7 @@ export async function geotagImage(
 ): Promise<Buffer> {
   const { lat, lng, businessName, keywords } = options
 
-  validateImageUrl(imageUrl)
+  validateMediaUrl(imageUrl)
   const res = await fetch(imageUrl)
   if (!res.ok) throw new Error(`Failed to download image: ${res.status}`)
   const imageBuffer = Buffer.from(await res.arrayBuffer())
@@ -101,6 +102,72 @@ export async function geotagImage(
 }
 
 /**
+ * Persiste imagem no Supabase Storage sem geotagging.
+ * Usado quando coordenadas GPS nao estao disponiveis.
+ * Garante que URLs temporarias (Instagram CDN) sejam substituidas por URLs permanentes.
+ */
+export async function persistImageOnly(orgId: string, imageUrl: string): Promise<string> {
+  try {
+    validateMediaUrl(imageUrl)
+    const res = await fetch(imageUrl)
+    if (!res.ok) return imageUrl
+    const buffer = Buffer.from(await res.arrayBuffer())
+
+    const jpegBuffer = await sharp(buffer).jpeg({ quality: 90 }).toBuffer()
+
+    const db = adminDb()
+    const fileName = `${orgId}/${Date.now()}.jpg`
+    const { error: uploadError } = await db.storage
+      .from('post-images')
+      .upload(fileName, jpegBuffer, { contentType: 'image/jpeg', upsert: false })
+
+    if (uploadError) {
+      console.error('[geotag] persistImageOnly upload falhou:', uploadError.message)
+      return imageUrl
+    }
+
+    const { data: publicUrl } = db.storage.from('post-images').getPublicUrl(fileName)
+    return publicUrl.publicUrl
+  } catch (err) {
+    console.error('[geotag] persistImageOnly fallback:', err)
+    return imageUrl
+  }
+}
+
+/**
+ * Persiste video no Supabase Storage.
+ * URLs do CDN do Instagram expiram em poucas horas, entao o download e feito imediatamente.
+ */
+export async function persistVideoToStorage(orgId: string, videoUrl: string): Promise<string> {
+  try {
+    validateMediaUrl(videoUrl)
+    const res = await fetch(videoUrl)
+    if (!res.ok) return videoUrl
+    const buffer = Buffer.from(await res.arrayBuffer())
+
+    const contentType = res.headers.get('content-type') ?? 'video/mp4'
+    const ext = contentType.includes('mp4') ? 'mp4' : 'mov'
+
+    const db = adminDb()
+    const fileName = `${orgId}/${Date.now()}.${ext}`
+    const { error: uploadError } = await db.storage
+      .from('post-images')
+      .upload(fileName, buffer, { contentType, upsert: false })
+
+    if (uploadError) {
+      console.error('[geotag] persistVideoToStorage upload falhou:', uploadError.message)
+      return videoUrl
+    }
+
+    const { data: publicUrl } = db.storage.from('post-images').getPublicUrl(fileName)
+    return publicUrl.publicUrl
+  } catch (err) {
+    console.error('[geotag] persistVideoToStorage fallback:', err)
+    return videoUrl
+  }
+}
+
+/**
  * Busca coordenadas do perfil GBP da org, aplica geotag na imagem,
  * faz upload para Supabase Storage e retorna a URL publica.
  * Se qualquer etapa falhar, retorna a imageUrl original (fallback seguro).
@@ -120,7 +187,7 @@ export async function geotagAndUpload(
       .limit(1)
       .maybeSingle()
 
-    if (!prof?.user_id) return imageUrl
+    if (!prof?.user_id) return persistImageOnly(orgId, imageUrl)
 
     const { data: gmbProfile } = await db
       .from('gmb_profiles')
@@ -129,7 +196,7 @@ export async function geotagAndUpload(
       .maybeSingle()
 
     if (!gmbProfile?.latitude || !gmbProfile?.longitude) {
-      return imageUrl
+      return persistImageOnly(orgId, imageUrl)
     }
 
     const { data: org } = await db

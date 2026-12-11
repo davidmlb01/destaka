@@ -27,7 +27,7 @@ export const scheduledPostPublisher = inngest.createFunction(
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
       const { data } = await db
         .from('posts')
-        .select('id, organization_id, content, photo_suggestion, scheduled_at')
+        .select('id, organization_id, content, photo_suggestion, video_url, scheduled_at')
         .in('status', ['scheduled', 'approved'])
         .lte('scheduled_at', new Date().toISOString())
         .gte('scheduled_at', sevenDaysAgo)
@@ -60,16 +60,19 @@ export const scheduledPostPublisher = inngest.createFunction(
 
         // Geotagging na imagem (so se for URL real, nao descricao de texto)
         const rawImage = (post as Record<string, string>).photo_suggestion ?? undefined
+        const rawVideo = (post as Record<string, string>).video_url ?? undefined
         let finalImage: string | undefined
         if (rawImage && rawImage.startsWith('http')) {
           finalImage = await geotagAndUpload(post.organization_id, rawImage)
         }
 
         try {
+          // Video tem prioridade sobre imagem (Zernio aceita um ou outro)
           const gbpPostId = await zernioPublishPost(
             org.zernio_account_id,
             post.content,
-            finalImage
+            rawVideo ? undefined : finalImage,
+            rawVideo
           )
 
           await db.from('posts').update({
